@@ -17,7 +17,6 @@
 
 #include <ArduinoJson.h>
 #include <Update.h>
-#include <esp_system.h>
 #include <WiFi.h>
 #include <esp_heap_caps.h>
 #include <esp_system.h>
