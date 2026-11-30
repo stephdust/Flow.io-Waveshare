@@ -1270,8 +1270,10 @@ void WifiProvisioningModule::handleFirmwareUpload_(WiFiClient& client, size_t co
         return;
     }
 
-    constexpr uint32_t UploadIdleTimeoutMs = 10000U;
-    constexpr uint32_t UploadTotalTimeoutMs = 180000U;
+    // Permit short Wi-Fi congestion stalls without aborting a valid OTA.
+    // Timeouts are safety bounds, not inputs to a synthetic progress bar.
+    constexpr uint32_t UploadIdleTimeoutMs = 30000U;
+    constexpr uint32_t UploadTotalTimeoutMs = 600000U;
     const uint32_t uploadStartedMs = millis();
     uint32_t lastDataMs = uploadStartedMs;
     size_t received = 0U;
