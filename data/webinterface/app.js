@@ -4776,7 +4776,7 @@
     // The remote portal performs the OTA via same-origin POST on its own IP.
     function remoteDisplayOtaUrl(ip) {
       const raw = String(ip || '').trim();
-      if (!/^(?:[0-9]{1,3}\\.){3}[0-9]{1,3}$/.test(raw)) return '';
+      if (!/^(?:[0-9]{1,3}\.){3}[0-9]{1,3}$/.test(raw)) return '';
       const parts = raw.split('.').map((part) => Number(part));
       if (parts.some((n, i) => !Number.isInteger(n) || n > 255 || String(n) !== raw.split('.')[i])
           || parts[0] === 0 || parts[0] === 127 || parts[0] >= 224) return '';
