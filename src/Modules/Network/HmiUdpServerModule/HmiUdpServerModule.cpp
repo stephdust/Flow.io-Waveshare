@@ -456,7 +456,13 @@ bool HmiUdpServerModule::copyAuthenticatedRemoteIp(char* out, size_t outLen) con
 {
     if (!out || outLen == 0U) return false;
     out[0] = '\0';
-    if (!displayOnline_ || authenticatedRemoteIp_[0] == 0U) return false;
+    if (!displayOnline_ || !started_ || !wifiConnected_()
+        || authenticatedRemoteIp_[0] == 0U) return false;
+    // Do not publish a stale accepted address if any subsequent UDP peer
+    // has replaced the current packet source.
+    for (uint8_t i = 0U; i < 4U; ++i) {
+        if (remoteIp_[i] != authenticatedRemoteIp_[i]) return false;
+    }
     const int n = snprintf(out, outLen, "%u.%u.%u.%u",
                            (unsigned)authenticatedRemoteIp_[0],
                            (unsigned)authenticatedRemoteIp_[1],
