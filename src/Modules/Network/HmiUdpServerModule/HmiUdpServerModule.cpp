@@ -1,5 +1,6 @@
 #include "Modules/Network/HmiUdpServerModule/HmiUdpServerModule.h"
 #include "Core/Hmi/HmiUdpConfigTitle.h"
+#include "Modules/HMIModule/Drivers/NextionDisplayIdentity.h"
 
 #include <string.h>
 #include <stdio.h>
@@ -629,14 +630,14 @@ void HmiUdpServerModule::handlePacket_(const HmiUdpHeader& header, const uint8_t
             // Never trust unterminated or unknown model names when selecting a TFT.
             if (!memchr(report->model, '\0', sizeof(report->model)) ||
                 !memchr(report->compatibility, '\0', sizeof(report->compatibility))) return;
-            const bool supported =
-                strcmp(report->compatibility, "NX4832K035_011") == 0 ||
-                strcmp(report->compatibility, "NX8048P050_011") == 0 ||
-                strcmp(report->compatibility, "NX8048P070_011") == 0;
-            if (!supported || !report->model[0]) return;
             HmiDisplayIdentity identity{};
-            strncpy(identity.model, report->model, sizeof(identity.model) - 1U);
-            strncpy(identity.compatibility, report->compatibility, sizeof(identity.compatibility) - 1U);
+            if (!parseNextionDisplayModel(report->model, identity)
+                || strcmp(identity.compatibility, report->compatibility) != 0) return;
+            const bool supported =
+                strcmp(identity.compatibility, "NX4832K035_011") == 0 ||
+                strcmp(identity.compatibility, "NX8048P050_011") == 0 ||
+                strcmp(identity.compatibility, "NX8048P070_011") == 0;
+            if (!supported) return;
             identity.deviceFirmwareVersion = report->deviceFirmwareVersion;
             if (report->touchType <= static_cast<uint8_t>(HmiDisplayTouchType::Capacitive))
                 identity.touchType = static_cast<HmiDisplayTouchType>(report->touchType);
