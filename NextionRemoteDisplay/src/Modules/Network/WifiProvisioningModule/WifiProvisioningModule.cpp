@@ -17,6 +17,7 @@
 
 #include <ArduinoJson.h>
 #include <Update.h>
+#include <esp_system.h>
 #include <WiFi.h>
 #include <esp_heap_caps.h>
 #include <esp_system.h>
@@ -1443,17 +1444,23 @@ void WifiProvisioningModule::sendPortalFallbackPage_(WiFiClient& client, const c
 
 void WifiProvisioningModule::sendWebMetaJson_(WiFiClient& client)
 {
-    char out[384] = {0};
+    // Stable during one boot, different after an OTA reboot. The browser
+    // can confirm restart without mistaking a live pre-reboot HTTP 200 for
+    // a completed firmware upgrade.
+    static const uint32_t bootSessionId = esp_random();
+    char out[448] = {0};
     const int n = snprintf(out,
                            sizeof(out),
                            "{\"ok\":true,\"firmware_version\":\"%s\",\"profile\":\"%s\","
                            "\"profile_name\":\"%s\",\"product_name\":\"flow.io\","
+                           "\"boot_id\":%lu,"
                            "\"wifi_only\":true,"
                            "\"runtime_enabled\":false,\"config_browser_enabled\":false,"
                            "\"full_ui_enabled\":false,\"reboot_after_wifi_save\":true}",
                            FirmwareVersion::Full,
                            FLOW_BUILD_PROFILE_NAME,
-                           FLOW_BUILD_PROFILE_NAME);
+                           FLOW_BUILD_PROFILE_NAME,
+                           (unsigned long)bootSessionId);
     sendJson_(client,
               (n > 0 && (size_t)n < sizeof(out)) ? "200 OK" : "500 Internal Server Error",
               (n > 0 && (size_t)n < sizeof(out))
