@@ -6279,6 +6279,14 @@ void WebInterfaceModule::startServer_()
         doc["remote_nextion_status_available"] = remoteNextionStatusAvailable;
         doc["remote_nextion_enabled"] = remoteNextionStatusAvailable && remoteNextionEnabled;
         doc["remote_nextion_connected"] = remoteNextionStatusAvailable && remoteNextionConnected;
+        // Publish the IP learned from the authenticated UDP Hello, only while
+        // the RemoteDisplay is enabled and connected. This is NOT WiFi.localIP().
+        char remoteDisplayIp[16]{};
+        if (remoteNextionStatusAvailable && remoteNextionEnabled && remoteNextionConnected &&
+            hmiSvc_ && hmiSvc_->getRemoteDisplayIp &&
+            hmiSvc_->getRemoteDisplayIp(hmiSvc_->ctx, remoteDisplayIp, sizeof(remoteDisplayIp))) {
+            doc["remote_nextion_ip"] = remoteDisplayIp;
+        }
         if (remoteNextionStatusAvailable) {
             char remoteNextionProtocolText[24] = {0};
             snprintf(remoteNextionProtocolText, sizeof(remoteNextionProtocolText), "UDP v%u", (unsigned)remoteNextionProtocol);
