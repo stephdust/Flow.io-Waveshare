@@ -90,6 +90,8 @@
     let nextionDisplayDetected = false;
     let nextionDisplayRemote = false;
     let remoteNextionConnected = false;
+    let remoteNextionEnabled = false;
+    let remoteNextionIp = '';
     let nextionDisplayModel = '';
     let nextionDisplayCompatibility = '';
     let localUptimeMs = 0;
@@ -1067,6 +1069,9 @@
         nextionDisplayDetected = nextionDisplayPresent || nextionDisplayRemote
           || data.nextion_display_version_detected === true;
         remoteNextionConnected = data.remote_nextion_connected === true;
+        remoteNextionEnabled = data.remote_nextion_enabled === true;
+        remoteNextionIp = remoteNextionEnabled && remoteNextionConnected
+          ? String(data.remote_nextion_ip || '').trim() : '';
         nextionDisplayModel = String(data.nextion_display_model || '').trim();
         nextionDisplayCompatibility = String(data.nextion_display_compatibility || '').trim();
         localUptimeMs = Number(data.upms) || 0;
@@ -2733,6 +2738,13 @@
         subtitle: 'Unknown',
         icon: 'display_settings',
         tone: 'orange'
+      },
+      {
+        key: 'remote-display',
+        title: 'RemoteDisplay',
+        subtitle: 'ESP32 distant',
+        icon: 'devices',
+        tone: 'green'
       }
     ];
 
@@ -4759,11 +4771,44 @@
       return splitUpgradeVersionStamp(firmware && firmware !== '-' ? firmware : '-', '');
     }
 
+    // The remote ESP32 has its OWN HTTP server. Do not send its binary to
+    // Flow.io's /fwupdate/* endpoints or attempt a cross-origin XHR upload.
+    // The remote portal performs the OTA via same-origin POST on its own IP.
+    function remoteDisplayOtaUrl(ip) {
+      const raw = String(ip || '').trim();
+      if (!/^(?:[0-9]{1,3}\\.){3}[0-9]{1,3}$/.test(raw)) return '';
+      const parts = raw.split('.').map((part) => Number(part));
+      if (parts.some((n, i) => !Number.isInteger(n) || n > 255 || String(n) !== raw.split('.')[i])
+          || parts[0] === 0 || parts[0] === 127 || parts[0] >= 224) return '';
+      return 'http://' + parts.join('.') + '/';
+    }
+
     function buildUpgradeComponentRows() {
       const manifest = upgradeManifestState && upgradeManifestState.manifest;
       const manifestUrl = upgradeManifestState && upgradeManifestState.manifestUrl;
       const hasManifest = !!(manifest && typeof manifest === 'object');
-      return upgradeComponentDefs.map((def) => {
+      return upgradeComponentDefs
+        .filter((def) => def.key !== 'remote-display' || remoteNextionEnabled)
+        .map((def) => {
+        if (def.key === 'remote-display') {
+          const portalUrl = remoteNextionConnected ? remoteDisplayOtaUrl(remoteNextionIp) : '';
+          const ipLabel = portalUrl ? remoteNextionIp : '-';
+          return Object.assign({}, def, {
+            subtitle: tr('updates.remote.subtitle', 'ESP32 distant · IP {ip}')
+              .replace('{ip}', ipLabel),
+            current: { version: '-', build: '-' },
+            available: { version: '-', build: '-' },
+            updateAvailable: false,
+            statusKnown: true,
+            statusMessage: portalUrl
+              ? tr('updates.remote.ready', 'Interface OTA sur {ip}').replace('{ip}', ipLabel)
+              : tr('updates.remote.offline', 'En attente de connexion du RemoteDisplay'),
+            unavailable: !portalUrl,
+            actionDisabled: !portalUrl,
+            remotePortalUrl: portalUrl,
+            entry: null
+          });
+        }
         const current = currentUpgradeVersionForComponent(def.key);
         const latest = latestUpgradeEntryForComponent(def.key, manifest, manifestUrl);
         // A responsive HMI or a readable application version is NOT proof
@@ -4859,7 +4904,9 @@
     function createUpgradeStatusBadge(row) {
       if (!row || !row.statusKnown) return null;
       const badge = document.createElement('span');
-      badge.className = 'update-status-badge ' + (row.statusMessage
+      badge.className = 'update-status-badge ' + (row.key === 'remote-display'
+        ? (row.remotePortalUrl ? 'is-available' : 'is-unavailable')
+        : row.statusMessage
         ? 'is-unavailable'
         : (row.unavailable
         ? 'is-unavailable'
@@ -4871,6 +4918,35 @@
     function createUpgradeActionControl(row) {
       const control = document.createElement('div');
       control.className = 'update-action-control';
+      // Navigation to the remote's OWN HTTP origin is intentional. The Remote
+      // firmware uploader lives there, so it avoids CORS and mixed-origin POST.
+      if (row && row.key === 'remote-display') {
+        const ready = !!row.remotePortalUrl;
+        const action = document.createElement(ready ? 'a' : 'button');
+        action.className = 'update-action-btn';
+        if (ready) {
+          action.href = row.remotePortalUrl;
+          action.target = '_blank';
+          action.rel = 'noopener noreferrer';
+        } else {
+          action.type = 'button';
+          action.disabled = true;
+        }
+        const icon = document.createElement('span');
+        icon.className = 'ui-msr';
+        icon.setAttribute('aria-hidden', 'true');
+        icon.textContent = 'open_in_new';
+        const label = document.createElement('span');
+        label.textContent = tr('updates.remote.open', 'Ouvrir OTA RemoteDisplay');
+        action.appendChild(icon);
+        action.appendChild(label);
+        action.title = ready
+          ? tr('updates.remote.openHint', 'Ouvrir le serveur de mise à jour de l’ESP32 sur {ip}')
+              .replace('{ip}', remoteNextionIp)
+          : tr('updates.remote.offline', 'En attente de connexion du RemoteDisplay');
+        control.appendChild(action);
+        return control;
+      }
       let selectedEntry = row && row.entry;
 
       if (row && row.recoveryRequired && row.recoveryEntries.length > 0) {
