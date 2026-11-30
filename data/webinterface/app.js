@@ -1066,8 +1066,8 @@
         nextionDisplayVersion = rawNextionVersion && rawNextionVersion !== '0' ? rawNextionVersion : '';
         nextionDisplayPresent = data.nextion_display_detected === true;
         nextionDisplayRemote = data.nextion_display_remote === true;
-        nextionDisplayDetected = nextionDisplayPresent || nextionDisplayRemote
-          || data.nextion_display_version_detected === true;
+        // A live UDP transport is not proof of a physical model.
+        nextionDisplayDetected = nextionDisplayPresent;
         remoteNextionConnected = data.remote_nextion_connected === true;
         remoteNextionEnabled = data.remote_nextion_enabled === true;
         remoteNextionIp = remoteNextionEnabled && remoteNextionConnected
@@ -4820,7 +4820,13 @@
         const nextionIdentityKnown = !!(backendNextion
           && backendNextion.display_detected === true
           && String(backendNextion.compatibility || '').trim());
-        const recoveryRequired = def.key === 'nextion' && hasManifest && !nextionIdentityKnown;
+        const remoteNextion = def.key === 'nextion' && remoteNextionEnabled;
+        const remoteNextionPortal = remoteNextion && remoteNextionConnected
+          ? remoteDisplayOtaUrl(remoteNextionIp) : '';
+        // Recovery model override remains LOCAL ONLY. The remote ESP32 must
+        // detect the UART model before a TFT can be offered.
+        const recoveryRequired = def.key === 'nextion' && hasManifest
+          && !nextionIdentityKnown && !remoteNextion;
         const recoveryEntries = recoveryRequired
           ? nextionRecoveryEntries(manifest, manifestUrl)
           : [];
@@ -4831,24 +4837,25 @@
         const missingRecoveryArtifacts = recoveryRequired && recoveryEntries.length === 0;
         const comparableCurrent = current.version && current.version !== '-';
         const comparableAvailable = available.version && available.version !== '-';
-        const remoteNextionUpdateBlocked = def.key === 'nextion' && nextionDisplayRemote;
-        const updateAvailable = !remoteNextionUpdateBlocked && !recoveryRequired && !nextionUnavailable
-          && comparableAvailable
+        const updateAvailable = !recoveryRequired && !nextionUnavailable && comparableAvailable
           && (!comparableCurrent || compareFirmwareVersions(available.version, current.version) > 0);
         const unavailableMessage = nextionDisplayDetected
           ? tr('updates.nextion.noCompatibleArtifact', 'Aucun firmware Nextion compatible')
           : tr('updates.nextion.notDetected', 'Nextion non détecté');
-        const statusMessage = remoteNextionUpdateBlocked
-          ? tr('updates.nextion.remoteUpdateDisabled', 'Mise à jour indisponible pour un écran déporté')
-          : (missingRecoveryArtifacts
-            ? tr('updates.nextion.noTftInManifest', 'Aucun fichier TFT Nextion dans le manifeste')
-            : (recoveryRequired
-              ? tr('updates.nextion.manualSelection', 'Modèle Nextion non identifié : sélectionnez son modèle')
-              : (nextionUnavailable ? unavailableMessage : '')));
-        const statusKnown = remoteNextionUpdateBlocked || recoveryRequired || hasManifest;
+        const statusMessage = remoteNextion && !remoteNextionPortal
+          ? tr('updates.nextion.remoteOffline', 'RemoteDisplay déconnecté : TFT indisponible')
+          : (remoteNextion && !nextionIdentityKnown
+            ? tr('updates.nextion.remoteIdentityPending', 'Lecture du modèle Nextion via RemoteDisplay en attente')
+            : (missingRecoveryArtifacts
+              ? tr('updates.nextion.noTftInManifest', 'Aucun fichier TFT Nextion dans le manifeste')
+              : (recoveryRequired
+                ? tr('updates.nextion.manualSelection', 'Modèle Nextion non identifié : sélectionnez son modèle')
+                : (nextionUnavailable ? unavailableMessage : ''))));
+        const statusKnown = remoteNextion || recoveryRequired || hasManifest;
         return Object.assign({}, def, {
           subtitle: def.key === 'nextion'
-            ? (remoteNextionUpdateBlocked ? tr('updates.nextion.remote', 'Remote') : (nextionDisplayCompatibility || def.subtitle))
+            ? (nextionIdentityKnown ? nextionDisplayCompatibility : def.subtitle)
+              + (remoteNextion ? ' · RemoteDisplay ' + (remoteNextionIp || '-') : ' · UART')
             : def.subtitle,
           current: current,
           available: available,
@@ -4863,7 +4870,10 @@
           // An unavailable firmware with a KNOWN physical identity cannot
           // be forced through the recovery selector. Do not silently repeat
           // the manifest check when the user presses the Update button.
-          actionDisabled: remoteNextionUpdateBlocked || nextionUnavailable || missingRecoveryArtifacts,
+          actionDisabled: (remoteNextion && (!remoteNextionPortal || !nextionIdentityKnown || !latest))
+            || nextionUnavailable || missingRecoveryArtifacts,
+          remoteNextion: remoteNextion,
+          remoteNextionPortal: remoteNextionPortal,
           recoveryEntries: recoveryEntries,
           entry: recoveryRequired ? null : latest
         });
@@ -4983,6 +4993,19 @@
       button.disabled = !!(row && row.actionDisabled) || (!isNextion && (!!(row && row.unavailable) || !(selectedEntry && selectedEntry.endpoint && selectedEntry.url)));
       button.title = tr('updates.updateButton', 'Mettre à jour');
       bindClickAction(button, () => {
+        // A single logical Nextion: the same update action follows the active
+        // transport. Never send a remote TFT to Waveshare's local UART.
+        if (row && row.key === 'nextion' && row.remoteNextion) {
+          if (!row.remoteNextionPortal || !selectedEntry || !selectedEntry.url
+              || selectedEntry.artifact.display_compatibility !== nextionDisplayCompatibility) {
+            setUpgradeMessage(tr('updates.nextion.remoteIdentityPending',
+              'Lecture du modèle Nextion via RemoteDisplay en attente'));
+            return;
+          }
+          if (!confirmUpgradeLaunch(selectedEntry)) return;
+          return openRemoteDisplayOtaMonitor(row.remoteNextionPortal,
+            { mode: 'nextion', entry: selectedEntry });
+        }
         if (!selectedEntry || !selectedEntry.endpoint || !selectedEntry.url) {
           if (row && row.recoveryRequired && row.recoveryEntries.length > 0) {
             setUpgradeMessage(tr('updates.nextion.selectModelRequired', 'Sélectionnez le modèle Nextion avant de continuer.'));
@@ -5235,9 +5258,7 @@
         nextion: nextion
       };
       if (nextion) {
-        nextionDisplayDetected = nextionDisplayDetected
-          || nextion.display_detected === true
-          || remoteNextionConnected;
+        nextionDisplayDetected = nextion.display_detected === true;
         const detectedModel = String(nextion.model || '').trim();
         const detectedCompatibility = String(nextion.compatibility || '').trim();
         if (detectedModel) nextionDisplayModel = detectedModel;
