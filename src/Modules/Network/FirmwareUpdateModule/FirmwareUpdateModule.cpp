@@ -4018,8 +4018,8 @@ bool FirmwareUpdateModule::runManifestCheck_(const ManifestCheckJob& job,
     }
     HmiDisplayIdentity identity{};
     const bool displayDetected =
-        hmiSvc_ && hmiSvc_->getLocalDisplayIdentity &&
-        hmiSvc_->getLocalDisplayIdentity(hmiSvc_->ctx, &identity);
+        hmiSvc_ && hmiSvc_->getActiveDisplayIdentity &&
+        hmiSvc_->getActiveDisplayIdentity(hmiSvc_->ctx, &identity);
     if (displayDetected) {
         snprintf(selection.displayModel, sizeof(selection.displayModel), "%s", identity.model);
         snprintf(selection.compatibility, sizeof(selection.compatibility), "%s", identity.compatibility);
