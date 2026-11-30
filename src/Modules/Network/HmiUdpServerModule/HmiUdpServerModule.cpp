@@ -452,6 +452,19 @@ void HmiUdpServerModule::clearReliableQueue_(bool clearPending)
     }
 }
 
+bool HmiUdpServerModule::copyAuthenticatedRemoteIp(char* out, size_t outLen) const
+{
+    if (!out || outLen == 0U) return false;
+    out[0] = '\0';
+    if (!displayOnline_ || authenticatedRemoteIp_[0] == 0U) return false;
+    const int n = snprintf(out, outLen, "%u.%u.%u.%u",
+                           (unsigned)authenticatedRemoteIp_[0],
+                           (unsigned)authenticatedRemoteIp_[1],
+                           (unsigned)authenticatedRemoteIp_[2],
+                           (unsigned)authenticatedRemoteIp_[3]);
+    return n > 0 && (size_t)n < outLen;
+}
+
 void HmiUdpServerModule::markDisplayOffline_(const char* reason, bool clearPending)
 {
     const bool wasOnline = displayOnline_;
@@ -459,6 +472,7 @@ void HmiUdpServerModule::markDisplayOffline_(const char* reason, bool clearPendi
     displaySleeping_ = false;
     displayVersionDetected_ = false;
     displayVersion_[0] = '\0';
+    authenticatedRemoteIp_ = IPAddress();
     clearReliableQueue_(clearPending);
     if (wasOnline) {
         LOGI("HMI UDP display offline reason=%s", reason && reason[0] ? reason : "unknown");
@@ -607,6 +621,7 @@ void HmiUdpServerModule::handlePacket_(const HmiUdpHeader& header, const uint8_t
                  (unsigned)udp_.remotePort(),
                  (unsigned)welcome.accepted);
             if (welcome.accepted == 0U) {
+                authenticatedRemoteIp_ = IPAddress();
                 (void)sendPacket_(HmiUdpMsgType::Welcome, &welcome, sizeof(welcome));
                 displayOnline_ = false;
                 displaySleeping_ = false;
@@ -614,6 +629,9 @@ void HmiUdpServerModule::handlePacket_(const HmiUdpHeader& header, const uint8_t
                 displayVersion_[0] = '\0';
                 return;
             }
+            // Only the accepted Hello establishes the peer's OTA HTTP address.
+            // An arbitrary UDP packet must never redirect browser upgrades.
+            authenticatedRemoteIp_ = sourceIp;
             const bool haveDisplayVersion = hello &&
                                             (hello->flags & HMI_UDP_HELLO_FLAG_NEXTION_VERSION_VALID) != 0U;
             const bool nextionSleeping = hello &&
