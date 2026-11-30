@@ -4819,7 +4819,10 @@
         const backendNextion = upgradeManifestState && upgradeManifestState.nextion;
         const nextionIdentityKnown = !!(backendNextion
           && backendNextion.display_detected === true
-          && String(backendNextion.compatibility || '').trim());
+          && String(backendNextion.compatibility || '').trim()
+          // The manifest check may predate a display change/reconnection.
+          // Never reuse a previous TFT selection for a new physical model.
+          && String(backendNextion.compatibility || '').trim() === nextionDisplayCompatibility);
         const remoteNextion = def.key === 'nextion' && remoteNextionEnabled;
         const remoteNextionPortal = remoteNextion && remoteNextionConnected
           ? remoteDisplayOtaUrl(remoteNextionIp) : '';
