@@ -2,6 +2,7 @@
 #include "Core/Hmi/HmiUdpConfigTitle.h"
 
 #include <string.h>
+#include <stdio.h>
 #include <WiFi.h>
 #include "Modules/Network/WifiModule/WifiRuntime.h"
 
