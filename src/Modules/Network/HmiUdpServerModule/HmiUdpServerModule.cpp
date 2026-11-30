@@ -474,8 +474,9 @@ bool HmiUdpServerModule::copyAuthenticatedRemoteIp(char* out, size_t outLen) con
 
 bool HmiUdpServerModule::copyRemoteDisplayIdentity(HmiDisplayIdentity* out) const
 {
-    if (!out || !displayOnline_ || !remoteDisplayIdentityDetected_
-        || authenticatedRemoteIp_[0] == 0U) return false;
+    if (!out || !displayOnline_ || !started_ || !wifiConnected_()
+        || !remoteDisplayIdentityDetected_ || authenticatedRemoteIp_[0] == 0U
+        || remoteIp_ != authenticatedRemoteIp_) return false;
     *out = remoteDisplayIdentity_;
     return true;
 }
