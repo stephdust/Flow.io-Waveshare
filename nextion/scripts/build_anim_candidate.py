@@ -888,6 +888,8 @@ def replace_geometry(path: Path, picture: str) -> None:
         '[[component]]\nname = "vaActFrameAn"\ntype = "variable"\n',
         '[[component]]\nname = "vaFanFrmAn"\ntype = "variable"\n',
         '[[component]]\nname = "vaValvePrev"\ntype = "variable"\nval = -1\n',
+        '[[component]]\nname = "vaPrInt"\ntype = "variable"\nsta = 1\ntxt = "0"\ntxt_maxl = 8\n',
+        '[[component]]\nname = "vaPrFrac"\ntype = "variable"\nsta = 1\ntxt = "0"\ntxt_maxl = 8\n',
         '[[component]]\nname = "vaDoseFrmAn"\ntype = "variable"\n',
         '[[component]]\nname = "vaAnimPHPrev"\ntype = "variable"\nval = -1\n',
         '[[component]]\nname = "vaAnimORPPrev"\ntype = "variable"\nval = -1\n',
@@ -1213,8 +1215,53 @@ def adapt_events(path: Path, background: str, animation: str) -> None:
         "  tAnFlow.txt=globals.vaAnFlow.txt\n"
         "  tAnPACsp.txt=globals.vaAnPACsp.txt\n"
     )
+    # Repaint the physical pressure needle only after Flow.io publishes
+    # a real %.2f bar reading. An unavailable reading never shows a fake angle.
+    # Pressure is constrained to 0..2.5 bar and quantized to 21 positions.
+    pressure_needle = (
+        f"  xpic 20,190,120,120,20,190,@pic({background})\n"
+        '  if(tAnPressure.txt!="--")\n'
+        '  {\n'
+        '    strlen tAnPressure.txt,sys0\n'
+        '    if(sys0==4)\n'
+        '    {\n'
+        '      substr tAnPressure.txt,vaPrInt.txt,0,1\n'
+        '      substr tAnPressure.txt,vaPrFrac.txt,2,2\n'
+        '      covx vaPrInt.txt,sys2,0,0\n'
+        '      sys2*=100\n'
+        '      covx vaPrFrac.txt,sys0,0,0\n'
+        '      sys2+=sys0\n'
+        '      if(sys2>250)\n'
+        '      {\n'
+        '        sys2=250\n'
+        '      }\n'
+        '      if(sys2<0)\n'
+        '      {\n'
+        '        sys2=0\n'
+        '      }\n'
+        '      sys2*=20\n'
+        '      sys2+=125\n'
+        '      sys2/=250\n'
+    )
+    for phase in range(21):
+        theta = math.pi + phase * math.pi / 20
+        px = round(PRESSURE_CENTER_X + 34 * math.cos(theta))
+        py = round(PRESSURE_CENTER_Y + 34 * math.sin(theta))
+        pressure_needle += (
+            f"      if(sys2=={phase})\n"
+            '      {\n'
+            f"        line 80,250,{px},{py},63488\n"
+            f"        line 81,249,{px+1},{py-1},65535\n"
+            '      }\n'
+        )
+    pressure_needle += (
+        '      cirs 80,250,4,65535\n'
+        '    }\n'
+        '  }\n'
+        '  ref tAnPressure\n'
+    )
     s = re.sub(pattern, lambda m: m.group(1) + m.group(2).rstrip("\n") +
-               "\n" + water_meter + gauges + "\n", s, count=1)
+               "\n" + water_meter + pressure_needle + gauges + "\n", s, count=1)
     # Append live RTC year after the localized month, never a hard-coded year.
     date_end = (
         "  vaTmpDateTime.txt+=globals.vaMonthText.txt\n"
