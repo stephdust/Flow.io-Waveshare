@@ -152,9 +152,12 @@ def meter(image):
     draw.rounded_rectangle((717,295,733,379),radius=5,
                            fill=(50,111,138),outline=(183,218,234),width=2)
     draw.line((720,300,720,377),fill=(18,58,81),width=3)
-    for y in (313,366):
-        draw.rounded_rectangle((712,y,738,y+7),radius=3,
-                               fill=(83,148,167),outline=(210,235,239),width=1)
+    # Turn the outlet to the right: it is plumbing, not a decorative foot.
+    draw.rounded_rectangle((722,364,799,379),radius=4,
+                           fill=(50,111,138),outline=(183,218,234),width=2)
+    draw.line((735,367,798,367),fill=(18,58,81),width=2)
+    draw.rounded_rectangle((712,313,738,320),radius=3,
+                           fill=(83,148,167),outline=(210,235,239),width=1)
     # Forged metal housing with a distinct RECTANGULAR readout, not a pH dial.
     draw.rounded_rectangle((672,229,785,307),radius=19,
                            fill=(45,62,70),outline=(8,173,217),width=2)
