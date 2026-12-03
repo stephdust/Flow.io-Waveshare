@@ -10,6 +10,7 @@ on:
       - testing/nextion-anim-visual-20261203
       - testing/nextion-anim-header-20261203
       - testing/nextion-anim-header-seamless-20261203
+      - testing/nextion-anim-last-visual-fixes-20261203
     paths:
       - "nextion/scripts/build_dual_home_candidate.py"
       - "nextion/scripts/build_anim_candidate.py"
@@ -103,6 +104,30 @@ jobs:
             --source .pio/dual-home-candidate/dual-reextracted \
             --out .pio/dual-home-candidate/runtime-previews
           test -s .pio/dual-home-candidate/runtime-previews/runtime-report.json
+
+      - name: Capture actual HMI screenshots in compact review logs
+        if: github.ref_name == 'testing/nextion-anim-last-visual-fixes-20261203'
+        run: |
+          set -euo pipefail
+          .pio/nextion-nxwright-venv/bin/python - <<'PY'
+          import base64
+          import io
+          from pathlib import Path
+          from PIL import Image
+          root=Path(".pio/dual-home-candidate/runtime-previews")
+          # These are genuine NXWright native runtime screenshots, not mockups.
+          for label,filename,box in (
+              ("full", "32-valve-closed-confirmed.png", (0,0,800,480)),
+              ("valve_closed", "32-valve-closed-confirmed.png", (645,208,790,381)),
+              ("valve_open", "34-valve-open-confirmed.png", (645,208,790,381)),
+              ("gauges", "00-all-off.png", (0,65,800,355)),
+          ):
+              with Image.open(root/filename) as original:
+                  frame=original.convert("RGB").crop(box)
+                  output=io.BytesIO()
+                  frame.save(output,format="JPEG",quality=75,optimize=True)
+              print("NEXTION_VISUAL_PROOF|"+label+"|"+base64.b64encode(output.getvalue()).decode("ascii"))
+          PY
 
       - name: Independently compile and validate 5 and 7 inch TFTs
         run: |
