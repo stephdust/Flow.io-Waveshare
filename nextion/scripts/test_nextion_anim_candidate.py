@@ -735,6 +735,7 @@ def verify(origin: Path, anim: Path) -> None:
         assert wallpaper.getpixel((723,309))[2]>110, "PVC connector missing"
         assert wallpaper.getpixel((723,320))[2]>160, "PVC fitting missing"
         assert wallpaper.getpixel((723,340))[2]>110, "PVC is disconnected"
+        assert wallpaper.getpixel((790,371))[2]>115, "PVC has no horizontal outlet"
         # Moving index text lives in native tAnIdx, not baked dummy numbers.
         assert "tAnIdx.txt=globals.vaAnIdx.txt" in candidate_events["bUpdateGauge.down"]
         for y in (320,332,340,371,378):
