@@ -21,6 +21,26 @@ ORIGIN_PAGES = (
 RESERVED_PAGE = "page09"
 ANIM_PAGE = "pageHomeAnim"
 DUAL_MARKER = "vaDualHome"
+SKIN_COMPONENT = '\n[[component]]\nname = "vaHomeSkin"\ntype = "variable"\nvscope = 1\nval = 0\n'
+
+
+def route_home(text: str) -> str:
+    """Change only native Home navigation, preserving all other event lines."""
+    def replace(match):
+        indent = match.group(1)
+        return "\n".join(indent + line for line in (
+            "if(globals.vaHomeSkin.val==1)", "{", "  page pageHomeAnim",
+            "}else", "{", "  page pageHome", "}",
+        ))
+    return re.sub(r"(?m)^([ \t]*)page pageHome[ \t]*$", replace, text)
+
+
+def startup_home(text: str) -> str:
+    # Wait on the technical page until the driver supplies the selected skin.
+    result, count = re.subn(r"(?m)^page pageHome[ \t]*(?://[^\n]*)?$", "page globals", text)
+    if count != 1:
+        raise ValueError("unexpected startup Home instruction")
+    return result
 
 
 def _append_toml_array(text: str, key: str, extra: tuple[str, ...]) -> str:
@@ -58,6 +78,11 @@ def verify(origin: Path, combined: Path) -> None:
     for name in ORIGIN_PAGES:
         for ext in (".nx", ".page.toml"):
             relative = Path("pages") / (name + ext)
+            if ext == ".nx":
+                expected = route_home((origin / relative).read_text(encoding="utf-8"))
+                if (combined / relative).read_text(encoding="utf-8") != expected:
+                    raise AssertionError(f"Unexpected navigation change: {relative}")
+                continue
             if (origin / relative).read_bytes() != (combined / relative).read_bytes():
                 if name == "globals" and ext == ".page.toml":
                     old = (origin / relative).read_bytes()
@@ -65,6 +90,8 @@ def verify(origin: Path, combined: Path) -> None:
                     if new.startswith(old) and b'name = "vaDualHome"' in new:
                         continue
                 raise AssertionError(f"Origin page changed: {relative}")
+    if (combined / "program.nx").read_text(encoding="utf-8") != startup_home((origin / "program.nx").read_text(encoding="utf-8")):
+        raise AssertionError("Unexpected startup navigation change")
     for picture in origin_app["pictures"]:
         path = Path("pictures") / (picture + ".png")
         if (origin / path).read_bytes() != (combined / path).read_bytes():
@@ -80,10 +107,12 @@ def verify(origin: Path, combined: Path) -> None:
     if "printh 23 02 50 00" not in anim or "printh 23 03 60 12 01" not in anim:
         raise AssertionError("Anim Home must preserve HomeSync and negotiate telemetry")
     marker = (combined / "pages" / "globals.page.toml").read_text(encoding="utf-8")
+    if marker.count('name = "vaHomeSkin"') != 1:
+        raise AssertionError("Home skin variable missing or duplicated")
     if marker.count('name = "vaDualHome"') != 1:
         raise AssertionError("dual-Home capability marker missing or duplicated")
     print("[DUAL HOME] PASS: page09 reserved, pageHomeAnim at index 10")
-    print("[DUAL HOME] PASS: all nine Origin page scripts/components and resource IDs unchanged")
+    print("[DUAL HOME] PASS: Origin navigation only changed; component and resource IDs preserved")
 
 
 def assemble(origin: Path, anim: Path, destination: Path) -> None:
@@ -120,7 +149,12 @@ def assemble(origin: Path, anim: Path, destination: Path) -> None:
         global_page.write_text(
             anim_globals +
             '\n[[component]]\nname = "vaDualHome"\ntype = "variable"\n'
-            'vscope = 1\nval = 1\n', encoding="utf-8")
+            'vscope = 1\nval = 1\n' + SKIN_COMPONENT, encoding="utf-8")
+        for name in ORIGIN_PAGES:
+            path = destination / "pages" / (name + ".nx")
+            path.write_text(route_home(path.read_text(encoding="utf-8")), encoding="utf-8")
+        program = destination / "program.nx"
+        program.write_text(startup_home(program.read_text(encoding="utf-8")), encoding="utf-8")
 
         (destination / "pages" / "page09.page.toml").write_text(
             '[page]\nname = "page09"\ntype = "page"\n'
