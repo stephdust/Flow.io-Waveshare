@@ -182,6 +182,9 @@ bool NextionDriver::begin()
         readNumber_(NextionHomeSkin::DualHomeProbe, dualHomeMarker, 140U);
     dualHomeAvailable_ = NextionHomeSkin::supportsDualHome(
         displayVersion_, markerRead, dualHomeMarker);
+    uint32_t nativeSkin = 0U;
+    nativeHomeSkinAvailable_ = dualHomeAvailable_ &&
+        readNumber_(NextionHomeSkin::NativeSkinVariable, nativeSkin, 140U);
     // ESP32 OTA leaves the independent Nextion running, including any
     // pixel-only black update overlay. A page reload after ESP32 reboot
     // is required to recover all of the existing HMI components.
@@ -201,6 +204,7 @@ bool NextionDriver::requestHomePage()
     if (!started_ || !cfg_.serial || firmwareUpdateScreenActive_) return false;
     if (sleeping_ && !wakeFromSleep()) return false;
     const bool animate = NextionHomeSkin::selectAnim(dualHomeAvailable_, preferredHomeAnim_);
+    if (nativeHomeSkinAvailable_ && !sendCmdFmt_("%s=%u", NextionHomeSkin::NativeSkinVariable, animate ? 1U : 0U)) return false;
     if (!sendCmd_(NextionHomeSkin::pageCommand(dualHomeAvailable_, preferredHomeAnim_))) return false;
     activeHomeAnim_ = animate;
     bootHomePending_ = false;
@@ -548,6 +552,9 @@ bool NextionDriver::publishHomeGaugePercent(HmiHomeGaugeField field, uint16_t pe
 void NextionDriver::cacheHomeSkin(uint32_t stateBits)
 {
     preferredHomeAnim_ = NextionHomeSkin::wantsAnim(stateBits);
+    if (nativeHomeSkinAvailable_ && started_ && !sleeping_ && !firmwareUpdateScreenActive_) {
+        (void)sendCmdFmt_("%s=%u", NextionHomeSkin::NativeSkinVariable, preferredHomeAnim_ ? 1U : 0U);
+    }
 }
 
 bool NextionDriver::publishHomeStateBits(uint32_t stateBits)
@@ -1458,7 +1465,9 @@ bool NextionDriver::handlePageId_(uint8_t pageId, bool emitEvents, HmiEvent& out
     pageReady_ = isMenuPageId_(pageId);
     // Existing HMI Home buttons target Origin. Redirect immediately using
     // the cached preference, rather than waiting for the next state packet.
-    if (isHomePageId_(pageId) && wasKnown && !isHomePageId_(prevPage)) {
+    if (nativeHomeSkinAvailable_ && isHomePageId_(pageId)) {
+        activeHomeAnim_ = preferredHomeAnim_;
+    } else if (isHomePageId_(pageId) && wasKnown && !isHomePageId_(prevPage)) {
         activeHomeAnim_ = false;
         if (emitEvents && NextionHomeSkin::needsSwitch(dualHomeAvailable_, preferredHomeAnim_, activeHomeAnim_)) {
             (void)requestHomePage();
