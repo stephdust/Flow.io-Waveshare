@@ -9,6 +9,7 @@
 
 namespace NextionHomeSkin {
 inline constexpr const char* DualHomeProbe = "globals.vaDualHome.val";
+inline constexpr const char* NativeSkinVariable = "globals.vaHomeSkin.val";
 inline constexpr const char* OriginPageCommand = "page pageHome";
 inline constexpr const char* AnimPageCommand = "page pageHomeAnim";
 
