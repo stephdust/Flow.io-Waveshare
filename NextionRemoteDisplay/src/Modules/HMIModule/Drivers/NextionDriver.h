@@ -110,6 +110,7 @@ private:
     bool sleeping_ = false;
     bool firmwareUpdateScreenActive_ = false;
     bool dualHomeAvailable_ = false;
+    bool nativeHomeSkinAvailable_ = false;
     bool preferredHomeAnim_ = false;
     bool bootHomePending_ = false;
     uint32_t bootHomeStartedMs_ = 0U;
