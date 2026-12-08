@@ -305,7 +305,8 @@ private:
                                             bool counterEnabled = false,
                                             uint8_t edgeMode = IO_EDGE_RISING,
                                             uint32_t counterDebounceUs = 0,
-                                            bool hardwareFilterOnly = false);
+                                            bool hardwareFilterOnly = false,
+                                            bool auditWaterMeter = false);
     IAnalogSourceDriver* allocAdsDriver_(const char* driverId, I2CBus* bus, const Ads1115DriverConfig& cfg);
     Ds18b20Driver* allocDsDriver_(const char* driverId, OneWireBus* bus, const uint8_t address[8], const Ds18b20DriverConfig& cfg);
     IAnalogSourceDriver* allocSht40Driver_(const char* driverId, I2CBus* bus, const Sht40DriverConfig& cfg);
@@ -395,6 +396,11 @@ private:
         uint8_t appliedFlowUnit = IO_FLOW_LITERS_PER_MINUTE; // Runtime metadata unit.
         int8_t appliedFlowPrecision = -1; // Display precision of iXX.flow; -1 until defined.
         uint16_t counterResetSeen = 0;
+        // Diagnostic snapshot for I01 only; never used by the acquisition path.
+        uint64_t waterAuditRaw = 0, waterAuditCount = 0;
+        uint32_t waterAuditMs = 0, waterAuditGeneration = 0;
+        bool waterAuditInitialized = false, waterAuditValid = false, waterAuditRateActive = false;
+        bool waterAuditPublishPending = false, waterAuditNotified = false, waterAuditPublishFailed = false;
     };
 
     struct RuntimeExpander {

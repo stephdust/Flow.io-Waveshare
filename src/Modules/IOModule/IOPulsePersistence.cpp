@@ -1,5 +1,6 @@
 #include "IOModule.h"
 #include "Core/CommandRegistry.h"
+#include "Domain/Pool/PoolIds.h"
 #include <ArduinoJson.h>
 #include "Core/LogModuleIds.h"
 #define LOG_MODULE_ID ((LogModuleId)LogModuleIdValue::IOModule)
@@ -14,7 +15,10 @@ bool IOModule::loadPulseCheckpoint_()
     size_t length = 0;
     const bool found = cfgStore_->readRuntimeBlob(PulseCheckpoint::Key, bytes, sizeof(bytes), &length);
     if (found || length != 0) {
-        if (!found || !PulseCheckpoint::decode(bytes, length, pulsePersisted_)) return false;
+        if (!found || !PulseCheckpoint::decode(bytes, length, pulsePersisted_)) {
+            LOGW("WM_AUDIT nvs load_failed found=%u bytes=%u", unsigned(found), unsigned(length));
+            return false;
+        }
     } else {
         // New format: deliberately discard legacy float totals. Commit migration
         // before any pulse driver is started. No runtime synchronous flash writes.
@@ -22,9 +26,17 @@ bool IOModule::loadPulseCheckpoint_()
         for (uint8_t i = 0; i < MAX_DIGITAL_INPUTS; ++i)
             pulsePersisted_.resetToken[i] = digitalInCfg_[i].counterReset;
         PulseCheckpoint::encode(pulsePersisted_, bytes);
-        if (!cfgStore_->writeRuntimeBlob(PulseCheckpoint::Key, bytes, sizeof(bytes))) return false;
+        if (!cfgStore_->writeRuntimeBlob(PulseCheckpoint::Key, bytes, sizeof(bytes))) {
+            LOGW("WM_AUDIT nvs migration_failed");
+            return false;
+        }
+        LOGI("WM_AUDIT nvs migration initial_checkpoint");
         ++pulseCheckpointWrites_;
     }
+    constexpr auto wm = PoolInputSlots::WaterMeter;
+    LOGI("WM_AUDIT nvs loaded count=%llu gen=%lu token=%u",
+         (unsigned long long)pulsePersisted_.count[wm], (unsigned long)pulsePersisted_.generation[wm],
+         unsigned(pulsePersisted_.resetToken[wm]));
     pulseLastAttemptMs_ = millis();
     return true;
 }
@@ -32,9 +44,16 @@ bool IOModule::loadPulseCheckpoint_()
 void IOModule::checkpointPulses_(uint32_t nowMs, bool force)
 {
     if (!pulseStorageReady_ || !cfgSvc_ || !cfgSvc_->writeRuntimeBlobTracked) return;
+    constexpr auto wm = PoolInputSlots::WaterMeter;
+    const bool waterPending = pulsePending_.count[wm] != pulsePersisted_.count[wm] ||
+        pulsePending_.generation[wm] != pulsePersisted_.generation[wm] ||
+        pulsePending_.resetToken[wm] != pulsePersisted_.resetToken[wm];
     const uint32_t status = pulseReceipt_.status.load();
     if (status == PersistenceReceipt::Pending) return;
     if (status == PersistenceReceipt::Succeeded) {
+        if (waterPending)
+            LOGI("WM_AUDIT nvs confirmed count=%llu gen=%lu ms=%lu",
+                 (unsigned long long)pulsePending_.count[wm], (unsigned long)pulsePending_.generation[wm], (unsigned long)nowMs);
         pulsePersisted_ = pulsePending_;
         ++pulseCheckpointWrites_;
         pulseRetry_ = false;
@@ -44,6 +63,9 @@ void IOModule::checkpointPulses_(uint32_t nowMs, bool force)
         pulseRetry_ = true;
         pulseReceipt_.status.store(PersistenceReceipt::Idle);
         LOGW("Pulse checkpoint failed; retaining last confirmed counts");
+        if (waterPending)
+            LOGW("WM_AUDIT nvs write_failed pending=%llu confirmed=%llu",
+                 (unsigned long long)pulsePending_.count[wm], (unsigned long long)pulsePersisted_.count[wm]);
     }
     const uint32_t period = pulseRetry_ ? PulseCheckpoint::RetryMs : PulseCheckpoint::PeriodMs;
     if (!force && uint32_t(nowMs - pulseLastAttemptMs_) < period) return;
@@ -63,13 +85,22 @@ void IOModule::checkpointPulses_(uint32_t nowMs, bool force)
                  pulsePending_.resetToken[index] != pulsePersisted_.resetToken[index];
     }
     if (!dirty) return;
+    const bool waterDirty = pulsePending_.count[wm] != pulsePersisted_.count[wm] ||
+        pulsePending_.generation[wm] != pulsePersisted_.generation[wm] ||
+        pulsePending_.resetToken[wm] != pulsePersisted_.resetToken[wm];
     uint8_t bytes[PulseCheckpoint::Size];
     PulseCheckpoint::encode(pulsePending_, bytes);
     if (!cfgSvc_->writeRuntimeBlobTracked(cfgSvc_->ctx, PulseCheckpoint::Key, bytes, sizeof(bytes), &pulseReceipt_)) {
         ++pulseCheckpointFailures_;
         pulseRetry_ = true;
+        if (waterDirty)
+            LOGW("WM_AUDIT nvs enqueue_failed count=%llu", (unsigned long long)pulsePending_.count[wm]);
     } else {
         pulseRetry_ = false;
+        if (waterDirty)
+            LOGI("WM_AUDIT nvs queued count=%llu previous=%llu gen=%lu force=%u",
+                 (unsigned long long)pulsePending_.count[wm], (unsigned long long)pulsePersisted_.count[wm],
+                 (unsigned long)pulsePending_.generation[wm], unsigned(force));
     }
 }
 
@@ -173,6 +204,11 @@ bool IOModule::servicePulseRequest_(uint32_t nowMs)
             // Reset or manually set the task-owned count. Both operations
             // preserve the hardware baseline so subsequent pulses are added.
             // The next generation and count are checkpointed together.
+            if (slot.logicalIdx == PoolInputSlots::WaterMeter)
+                LOGI("WM_AUDIT manual %s old=%llu new=%llu raw=%llu gen=%lu",
+                     pulseRequestSetValue_ ? "set" : "reset", (unsigned long long)slot.pulse.count,
+                     (unsigned long long)(pulseRequestSetValue_ ? pulseRequestCount_ : 0),
+                     (unsigned long long)raw, (unsigned long)slot.pulse.generation);
             if (pulseRequestSetValue_)
                 slot.pulse.set(raw, pulseRequestCount_, slot.pulse.generation + 1, nowMs);
             else

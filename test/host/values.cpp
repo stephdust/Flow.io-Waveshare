@@ -11,6 +11,7 @@
 #include <thread>
 #include <atomic>
 #include <stdio.h>
+#include "Core/ModuleLog.h"
 
 static void near(double actual, double expected, double tolerance=1e-6) {
     if (std::abs(actual-expected)>tolerance) fprintf(stderr,"actual %.12g expected %.12g\n",actual,expected);
@@ -51,6 +52,43 @@ static void driverTests() {
     fakeLevel=HIGH; fakePcnt=6; filtered.readCount(total); assert(total==2);
     filtered.readDebugStats(stats); assert(stats.ignoredDebounce==4);
     puts("PCNT actual driver: >32-bit accepted/raw counts, folding and existing debounce behavior OK");
+}
+static bool auditContains(const char* text) {
+    for (const auto& line : hostAuditLogs) if (line.find(text) != std::string::npos) return true;
+    return false;
+}
+static void waterMeterAuditTests() {
+    assert(hostAuditLogs.empty()); // Other PCNT counters are silent.
+    fakeMs = UINT32_MAX - 1000;
+    fakeLevel = HIGH;
+    PcntCounterDriver p("i01",5,false,0,1,1000,true,true);
+    assert(p.begin());
+    assert(fakeRise == 0 && fakeFall == 1 && fakeFilterNs == 12787);
+    PulseRuntime runtime; runtime.restore(5000,7,fakeMs);
+    uint64_t raw=0;
+    auto sample = [&] { assert(p.readCount(raw)); assert(runtime.sample(raw,fakeMs)); };
+    sample(); assert(auditContains("baseline") && auditContains("level=1 on=0"));
+    for (int day=1;day<=3;++day) {
+        fakeMs += 86400000U; // Including millis rollover and long idle/rate timeout.
+        fakeLevel=LOW; ++fakePcnt; sample();
+        assert(raw==uint64_t(day) && runtime.count==5000U+uint64_t(day));
+        fakeMs += 1000U; sample(); // Held contact: no extra pulse.
+        assert(runtime.count==5000U+uint64_t(day));
+        fakeMs += 1000U; fakeLevel=HIGH; sample(); // Opening edge does not count.
+        assert(runtime.count==5000U+uint64_t(day));
+        fakeMs += 300000U; sample(); assert(runtime.rate==0);
+        assert(runtime.count==5000U+uint64_t(day));
+    }
+    assert(auditContains("heartbeat") && auditContains("level=0 on=1"));
+    assert(auditContains("raw=3 accepted=3") && auditContains("transitions=1"));
+    const auto before = hostAuditLogs.size();
+    for (int i=0;i<100;++i) { ++fakePcnt; ++fakeMs; sample(); }
+    assert(runtime.count==5103 && hostAuditLogs.size()==before);
+    fakeMs+=250; sample(); assert(auditContains("raw_delta=100 accepted_delta=100"));
+    fakeMs+=250; fakeReadFailed=true; sample(); assert(auditContains("read_failed"));
+    fakeMs+=250; fakeReadFailed=false; sample(); assert(auditContains("recovered"));
+    assert(runtime.count==5103);
+    puts("WaterMeter audit: isolated pulses 24h apart, held contact, open, zero rate, wrap, burst and PCNT error recovery OK");
 }
 static void registryTests() {
     ValueRegistry registry;
@@ -198,4 +236,4 @@ static void startupNotificationTests() {
     }
     puts("startup notifications: burst, deduplication, bounded drain, full queue retries, concurrent updates OK");
 }
-int main() { startupNotificationTests(); allocationTests(); pulseTests(); driverTests(); registryTests(); historyTests(); }
+int main() { startupNotificationTests(); allocationTests(); pulseTests(); driverTests(); waterMeterAuditTests(); registryTests(); historyTests(); }

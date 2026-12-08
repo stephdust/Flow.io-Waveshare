@@ -1760,6 +1760,9 @@ bool IOModule::processDigitalInputDefinition_(uint8_t slotIdx, uint32_t nowMs)
         if (!driver || !driver->readCount(raw)) return false;
         const auto& cfg = digitalInCfg_[slot.logicalIdx];
         if (slot.counterResetSeen != cfg.counterReset) {
+            if (slot.logicalIdx == PoolInputSlots::WaterMeter)
+                LOGI("WM_AUDIT reset_token old=%u new=%u count=%llu raw=%llu", unsigned(slot.counterResetSeen),
+                     unsigned(cfg.counterReset), (unsigned long long)slot.pulse.count, (unsigned long long)raw);
             slot.pulse.reset(raw, slot.pulse.generation + 1, nowMs);
             slot.counterResetSeen = cfg.counterReset;
         }
@@ -1776,21 +1779,56 @@ bool IOModule::processDigitalInputDefinition_(uint8_t slotIdx, uint32_t nowMs)
         values.setAffine(ValueIds::Total + slot.logicalIdx, cfg.c0, 0);
         values.setAffine(ValueIds::ConvertedRate + slot.logicalIdx, cfg.c0, 0);
         ValueNumber count; count.u64 = slot.pulse.count;
-        values.write(countId, count, stamp, valid ? ValueQuality::Valid : ValueQuality::Invalid, slot.pulse.generation);
+        const bool countWritten = values.write(countId, count, stamp, valid ? ValueQuality::Valid : ValueQuality::Invalid, slot.pulse.generation);
         ValueNumber rate; rate.f = slot.pulse.rate;
-        values.write(ValueIds::PulseRate + slot.logicalIdx, rate, stamp,
+        const bool rateWritten = values.write(ValueIds::PulseRate + slot.logicalIdx, rate, stamp,
                      slot.pulse.rateValid ? ValueQuality::Valid : ValueQuality::Unknown, slot.pulse.generation);
         ValueSnapshot total{};
-        values.read(ValueIds::Total + slot.logicalIdx, total);
+        const bool totalRead = values.read(ValueIds::Total + slot.logicalIdx, total);
         const float scaled = ioRoundToPrecision(static_cast<float>(total.value.d), sanitizeAnalogPrecision_(cfg.precision));
         IOEndpointValue previous{};
         const bool changed = !inputEp->read(previous) || previous.v.f != scaled || previous.valid != valid;
         inputEp->updateFloat(scaled, valid && calibrationValid, nowMs);
         slot.lastValid = valid && calibrationValid;
+        bool endpointPublished = false;
         if (changed) {
-            if (slot.lastValid) setIoEndpointFloat(*dataStore_, inputEp->runtimeIndex, scaled, nowMs);
-            else setIoEndpointInvalid(*dataStore_, inputEp->runtimeIndex, IO_VALUE_FLOAT, nowMs);
+            if (slot.lastValid) endpointPublished = setIoEndpointFloat(*dataStore_, inputEp->runtimeIndex, scaled, nowMs);
+            else endpointPublished = setIoEndpointInvalid(*dataStore_, inputEp->runtimeIndex, IO_VALUE_FLOAT, nowMs);
             markIoCycleChanged_(slot.ioId);
+        }
+        if (slot.logicalIdx == PoolInputSlots::WaterMeter) {
+            const bool rateActive = slot.pulse.rateValid && slot.pulse.rate > 0;
+            slot.waterAuditPublishPending |= changed;
+            // Endpoint setters return whether the value changed, not an error code.
+            slot.waterAuditNotified |= endpointPublished;
+            const bool failed = !countWritten || !rateWritten || !totalRead;
+            slot.waterAuditPublishFailed |= failed;
+            const uint32_t elapsed = nowMs - slot.waterAuditMs;
+            const bool event = raw != slot.waterAuditRaw || slot.pulse.count != slot.waterAuditCount ||
+                slot.pulse.generation != slot.waterAuditGeneration || slot.lastValid != slot.waterAuditValid ||
+                rateActive != slot.waterAuditRateActive || slot.waterAuditPublishPending || slot.waterAuditPublishFailed;
+            if (!slot.waterAuditInitialized || (event && elapsed >= 250U) || elapsed >= 300000U) {
+                LOGI("WM_AUDIT total %s ms=%lu raw=%llu count=%llu gen=%lu valid=%u",
+                     !slot.waterAuditInitialized ? "baseline" : event ? "event" : "heartbeat",
+                     (unsigned long)nowMs, (unsigned long long)raw, (unsigned long long)slot.pulse.count,
+                     (unsigned long)slot.pulse.generation, unsigned(slot.lastValid));
+                LOGI("WM_AUDIT rate imp_min=%.6g valid=%u age_ms=%lu period_ms=%lu overflow=%u",
+                     double(slot.pulse.rate), unsigned(slot.pulse.rateValid),
+                     (unsigned long)(nowMs - slot.pulse.lastPulseMs),
+                     (unsigned long)slot.pulse.observedPeriodMs, unsigned(slot.pulse.overflow));
+                LOGI("WM_AUDIT publish K=%.9g total=%.12g display=%.9g ep=%u changed=%u notified=%u store_ok=%u",
+                     double(cfg.c0), total.value.d, double(scaled), unsigned(inputEp->runtimeIndex),
+                     unsigned(slot.waterAuditPublishPending), unsigned(slot.waterAuditNotified), unsigned(!slot.waterAuditPublishFailed));
+                if (slot.waterAuditPublishFailed)
+                    LOGW("WM_AUDIT store failure count_write=%u rate_write=%u total_read=%u",
+                         unsigned(countWritten), unsigned(rateWritten), unsigned(totalRead));
+                slot.waterAuditInitialized = true;
+                slot.waterAuditMs = nowMs;
+                slot.waterAuditRaw = raw; slot.waterAuditCount = slot.pulse.count;
+                slot.waterAuditGeneration = slot.pulse.generation; slot.waterAuditValid = slot.lastValid;
+                slot.waterAuditRateActive = rateActive;
+                slot.waterAuditPublishPending = slot.waterAuditNotified = slot.waterAuditPublishFailed = false;
+            }
         }
         return valid;
     }
@@ -3285,7 +3323,8 @@ bool IOModule::configureRuntime_()
                     s.inDef.edgeMode,
                     s.inDef.counterDebounceUs,
                     s.inDef.mode == IO_DIGITAL_INPUT_PULSES_PER_MINUTE ||
-                    (s.inDef.mode == IO_DIGITAL_INPUT_COUNTER && s.logicalIdx == 1U)
+                    (s.inDef.mode == IO_DIGITAL_INPUT_COUNTER && s.logicalIdx == 1U),
+                    s.logicalIdx == PoolInputSlots::WaterMeter && s.inDef.mode == IO_DIGITAL_INPUT_COUNTER
                 );
                 driver = counterDriver;
             }
@@ -3320,6 +3359,12 @@ bool IOModule::configureRuntime_()
                 s.counterResetSeen = digitalInCfg_[s.logicalIdx].counterReset;
                 if (s.counterResetSeen != pulsePersisted_.resetToken[s.logicalIdx])
                     s.pulse.reset(0, s.pulse.generation + 1, millis());
+                if (s.logicalIdx == PoolInputSlots::WaterMeter) {
+                    LOGI("WM_AUDIT restore count=%llu gen=%lu token=%u stored_token=%u K=%.9g",
+                         (unsigned long long)s.pulse.count, (unsigned long)s.pulse.generation,
+                         unsigned(s.counterResetSeen), unsigned(pulsePersisted_.resetToken[s.logicalIdx]),
+                         double(digitalInCfg_[s.logicalIdx].c0));
+                }
                 const ValueMetadata countMeta{ValueType::UInt64, AggregationMode::Counter, ValueUnit::Pulse};
                 ValueMetadata rateMeta{ValueType::Float, AggregationMode::Rate, ValueUnit::PulsePerMinute};
                 setValueUnit(rateMeta.displayUnit, "imp/min");
@@ -3772,12 +3817,12 @@ IDigitalCounterDriver* IOModule::allocGpioDriver_(const char* driverId,
                                                   bool counterEnabled,
                                                   uint8_t edgeMode,
                                                   uint32_t counterDebounceUs,
-                                                  bool hardwareFilterOnly)
+                                                  bool hardwareFilterOnly, bool auditWaterMeter)
 {
     if (counterEnabled && !output) {
         if (gpioCounterDriverPoolUsed_ >= MAX_DIGITAL_INPUTS) return nullptr;
         void* mem = gpioCounterDriverPool_[gpioCounterDriverPoolUsed_++];
-        return new (mem) PcntCounterDriver(driverId, pin, activeHigh, inputPullMode, edgeMode, counterDebounceUs, hardwareFilterOnly);
+        return new (mem) PcntCounterDriver(driverId, pin, activeHigh, inputPullMode, edgeMode, counterDebounceUs, hardwareFilterOnly, auditWaterMeter);
     }
 
     if (gpioDriverPoolUsed_ >= MAX_DIGITAL_SLOTS) return nullptr;

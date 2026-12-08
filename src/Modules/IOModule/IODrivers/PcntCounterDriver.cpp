@@ -4,6 +4,9 @@
  */
 
 #include "PcntCounterDriver.h"
+#include "Core/LogModuleIds.h"
+#define LOG_MODULE_ID ((LogModuleId)LogModuleIdValue::IOModule)
+#include "Core/ModuleLog.h"
 
 #include <esp_err.h>
 #include <soc/soc_caps.h>
@@ -43,13 +46,14 @@ PcntCounterDriver::PcntCounterDriver(const char* driverId,
                                      uint8_t inputPullMode,
                                      uint8_t edgeMode,
                                      uint32_t counterDebounceUs,
-                                     bool hardwareFilterOnly)
+                                     bool hardwareFilterOnly, bool auditWaterMeter)
     : driverId_(driverId),
       pin_(pin),
       activeHigh_(activeHigh),
       inputPullMode_(inputPullMode),
       edgeMode_(edgeMode),
       counterDebounceUs_(counterDebounceUs),
+      auditWaterMeter_(auditWaterMeter),
       hardwareFilterOnly_(hardwareFilterOnly)
 {
 }
@@ -237,7 +241,21 @@ bool PcntCounterDriver::begin()
     portENTER_CRITICAL(&gPcntCounterMux);
     state_ = RuntimeState{};
     state_.started = true;
+    audit_ = AuditState{};
     portEXIT_CRITICAL(&gPcntCounterMux);
+    if (auditWaterMeter_) {
+        const bool rising = edgeMode_ == 2U || ((edgeMode_ == 1U) == activeHigh_);
+        const bool falling = edgeMode_ == 2U || !rising;
+#if FLOW_PCNT_USE_PULSE_CNT
+        const uint32_t filterNs = pcntHardwareFilterNs_(counterDebounceUs_);
+#else
+        const uint32_t filterNs = counterDebounceUs_ > 12U ? 12787U : counterDebounceUs_ * 1000U;
+#endif
+        LOGI("WM_AUDIT pcnt start gpio=%u active_high=%u pull=%u rise=%u fall=%u",
+             unsigned(pin_), unsigned(activeHigh_), unsigned(inputPullMode_), unsigned(rising), unsigned(falling));
+        LOGI("WM_AUDIT pcnt filter requested_us=%lu effective_ns=%lu hw_only=%u",
+             (unsigned long)counterDebounceUs_, (unsigned long)filterNs, unsigned(hardwareFilterOnly_));
+    }
     return true;
 }
 
@@ -259,12 +277,12 @@ bool PcntCounterDriver::syncCounter_(uint32_t nowMs) const
     if (!unit_ || !state_.started) return false;
 
     int hwCount = 0;
-    if (pcnt_unit_get_count(unit_, &hwCount) != ESP_OK) return false;
+    if (pcnt_unit_get_count(unit_, &hwCount) != ESP_OK) { auditReadFailure_(nowMs); return false; }
 #else
     if (unit_ == PCNT_UNIT_MAX || !state_.started) return false;
 
     int16_t hwCount = 0;
-    if (pcnt_get_counter_value(unit_, &hwCount) != ESP_OK) return false;
+    if (pcnt_get_counter_value(unit_, &hwCount) != ESP_OK) { auditReadFailure_(nowMs); return false; }
 #endif
     bool logicalOn = false;
     (void)read(logicalOn);
@@ -275,12 +293,14 @@ bool PcntCounterDriver::syncCounter_(uint32_t nowMs) const
         (void)pcnt_unit_stop(unit_);
         if (pcnt_unit_get_count(unit_, &hwCount) != ESP_OK) {
             (void)pcnt_unit_start(unit_);
+            auditReadFailure_(nowMs);
             return false;
         }
 #else
         (void)pcnt_counter_pause(unit_);
         if (pcnt_get_counter_value(unit_, &hwCount) != ESP_OK) {
             (void)pcnt_counter_resume(unit_);
+            auditReadFailure_(nowMs);
             return false;
         }
 #endif
@@ -343,7 +363,57 @@ bool PcntCounterDriver::syncCounter_(uint32_t nowMs) const
 #endif
     }
 
+    if (auditWaterMeter_) auditSample_(nowMs, logicalOn, delta, hwCount);
     return true;
+}
+
+void PcntCounterDriver::auditReadFailure_(uint32_t nowMs) const
+{
+    if (!auditWaterMeter_) return;
+    portENTER_CRITICAL(&gPcntCounterMux);
+    const bool report = !audit_.readFailed || uint32_t(nowMs - audit_.lastErrorMs) >= 60000U;
+    audit_.readFailed = true;
+    if (report) audit_.lastErrorMs = nowMs;
+    portEXIT_CRITICAL(&gPcntCounterMux);
+    if (report) LOGW("WM_AUDIT pcnt read_failed ms=%lu gpio=%u", (unsigned long)nowMs, unsigned(pin_));
+}
+
+void PcntCounterDriver::auditSample_(uint32_t nowMs, bool logicalOn, int32_t delta, int hwCount) const
+{
+    portENTER_CRITICAL(&gPcntCounterMux);
+    auto& a = audit_;
+    const auto& s = state_;
+    if (a.initialized && a.logicalOn != logicalOn) ++a.transitions;
+    a.logicalOn = logicalOn;
+    if (delta < 0) ++a.negativeDeltas;
+    const bool recovered = a.readFailed;
+    a.readFailed = false;
+    const bool event = a.raw != s.rawPulseCount || a.accepted != s.pulseCount ||
+                       a.transitions || a.negativeDeltas || a.folds != s.foldCount;
+    const uint32_t elapsed = nowMs - a.lastMs;
+    const bool report = !a.initialized || recovered || (event && elapsed >= 250U) || elapsed >= 300000U;
+    if (!report) {
+        portEXIT_CRITICAL(&gPcntCounterMux);
+        return;
+    }
+    const char* reason = !a.initialized ? "baseline" : recovered ? "recovered" : event ? "event" : "heartbeat";
+    const uint64_t raw = s.rawPulseCount, accepted = s.pulseCount;
+    const uint64_t rawDelta = raw - a.raw, acceptedDelta = accepted - a.accepted;
+    const uint32_t transitions = a.transitions, negative = a.negativeDeltas, folds = s.foldCount;
+    const uint32_t ignored = s.ignoredDebounceCount, lastPulse = s.lastAcceptedMs, samples = s.sampleCount;
+    a.initialized = true;
+    a.lastMs = nowMs;
+    a.raw = raw; a.accepted = accepted; a.folds = folds;
+    a.transitions = a.negativeDeltas = 0;
+    portEXIT_CRITICAL(&gPcntCounterMux);
+    // No logging in an ISR, critical section or while PCNT is stopped.
+    LOGI("WM_AUDIT pcnt %s ms=%lu gpio=%u level=%u on=%u hw=%d transitions=%lu neg=%lu folds=%lu",
+         reason, (unsigned long)nowMs, unsigned(pin_), unsigned(logicalOn == activeHigh_), unsigned(logicalOn),
+         hwCount, (unsigned long)transitions, (unsigned long)negative, (unsigned long)folds);
+    LOGI("WM_AUDIT pcnt counts raw=%llu accepted=%llu raw_delta=%llu accepted_delta=%llu",
+         (unsigned long long)raw, (unsigned long long)accepted, (unsigned long long)rawDelta, (unsigned long long)acceptedDelta);
+    LOGI("WM_AUDIT pcnt stats ignored=%lu last_pulse_ms=%lu samples=%lu",
+         (unsigned long)ignored, (unsigned long)lastPulse, (unsigned long)samples);
 }
 
 bool PcntCounterDriver::readCount(uint64_t& count) const

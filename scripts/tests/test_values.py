@@ -118,7 +118,7 @@ class ValueTests(unittest.TestCase):
             binary = pathlib.Path(tmp) / 'values'
             subprocess.run(['c++', '-std=c++17', '-Wall', '-Wextra', '-Werror',
                 '-Wno-unused-variable', '-fsanitize=undefined,address', '-g', '-pthread',
-                '-Itest/host/value_stubs', '-Isrc', '-Iinclude',
+                '-Itest/host/watermeter_stubs', '-Itest/host/value_stubs', '-Isrc', '-Iinclude',
                 'test/host/values.cpp', 'src/Core/Values/ValueRegistry.cpp', 'src/Core/Values/ValueExpression.cpp',
                 'src/Modules/IOModule/IODrivers/PcntCounterDriver.cpp',
                 'src/Modules/PoolHistoryModule/ValueHistory.cpp', '-o', str(binary)], cwd=ROOT, check=True)

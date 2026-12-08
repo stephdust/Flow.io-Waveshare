@@ -1,4 +1,9 @@
 #include "fixture.h"
+#include "Core/ModuleLog.h"
+static bool auditContains(const char* text) {
+    for (const auto& line : hostAuditLogs) if (line.find(text) != std::string::npos) return true;
+    return false;
+}
 int main() {
     { // A request arriving during acquisition is newer than the cycle timestamp.
         IOModule io;
@@ -144,5 +149,30 @@ int main() {
         assert(io.pulsePersisted_.count[0] == 0);
         io.store.bytes[0] = 0;
         assert(!io.loadPulseCheckpoint_());
+    }
+    { // I01 telemetry distinguishes queued, failed, confirmed and restored counts.
+        hostAuditLogs.clear();
+        IOModule io;
+        assert(io.loadPulseCheckpoint_() && auditContains("nvs migration"));
+        io.drivers[1].raw = 1;
+        assert(io.processDigitalInputDefinition_(1, testNow));
+        io.enqueueOk = false;
+        io.checkpointPulses_(testNow, true);
+        assert(auditContains("nvs enqueue_failed count=1"));
+        io.enqueueOk = true;
+        io.checkpointPulses_(testNow, true);
+        assert(auditContains("nvs queued count=1"));
+        io.complete(false);
+        io.checkpointPulses_(testNow);
+        assert(auditContains("nvs write_failed pending=1 confirmed=0"));
+        io.checkpointPulses_(testNow, true);
+        io.complete();
+        io.checkpointPulses_(testNow);
+        assert(auditContains("nvs confirmed count=1"));
+        assert(io.loadPulseCheckpoint_() && auditContains("nvs loaded count=1"));
+        io.request(65, true, 4321); io.step();
+        assert(auditContains("manual set old=1 new=4321 raw=1"));
+        io.complete(); io.step(); io.checkpointPulses_(testNow);
+        assert(io.pulsePersisted_.count[1] == 4321);
     }
 }

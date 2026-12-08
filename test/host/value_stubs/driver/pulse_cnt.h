@@ -10,15 +10,18 @@ struct pcnt_glitch_filter_config_t { uint32_t max_glitch_ns=0; };
 struct pcnt_chan_config_t { int edge_gpio_num=0, level_gpio_num=0; };
 inline int fakePcnt = 0;
 inline int fakeStops = 0;
+inline int fakeRise = 0, fakeFall = 0;
+inline uint32_t fakeFilterNs = 0;
+inline bool fakeReadFailed = false;
 inline esp_err_t pcnt_new_unit(const pcnt_unit_config_t*, pcnt_unit_handle_t* u) { *u=&fakePcnt; return 0; }
 inline esp_err_t pcnt_new_channel(pcnt_unit_handle_t, const pcnt_chan_config_t*, pcnt_channel_handle_t* c) { *c=&fakePcnt; return 0; }
-inline esp_err_t pcnt_unit_set_glitch_filter(pcnt_unit_handle_t, const pcnt_glitch_filter_config_t*) { return 0; }
-inline esp_err_t pcnt_channel_set_edge_action(pcnt_channel_handle_t, int, int) { return 0; }
+inline esp_err_t pcnt_unit_set_glitch_filter(pcnt_unit_handle_t, const pcnt_glitch_filter_config_t* cfg) { fakeFilterNs=cfg->max_glitch_ns; return 0; }
+inline esp_err_t pcnt_channel_set_edge_action(pcnt_channel_handle_t, int rise, int fall) { fakeRise=rise; fakeFall=fall; return 0; }
 inline esp_err_t pcnt_unit_enable(pcnt_unit_handle_t) { return 0; }
 inline esp_err_t pcnt_unit_disable(pcnt_unit_handle_t) { return 0; }
 inline esp_err_t pcnt_unit_start(pcnt_unit_handle_t) { return 0; }
 inline esp_err_t pcnt_unit_stop(pcnt_unit_handle_t) { ++fakeStops; return 0; }
 inline esp_err_t pcnt_unit_clear_count(pcnt_unit_handle_t) { fakePcnt=0; return 0; }
-inline esp_err_t pcnt_unit_get_count(pcnt_unit_handle_t, int* c) { *c=fakePcnt; return 0; }
+inline esp_err_t pcnt_unit_get_count(pcnt_unit_handle_t, int* c) { if (fakeReadFailed) return -1; *c=fakePcnt; return 0; }
 inline esp_err_t pcnt_del_channel(pcnt_channel_handle_t) { return 0; }
 inline esp_err_t pcnt_del_unit(pcnt_unit_handle_t) { return 0; }

@@ -25,7 +25,8 @@ public:
                       uint8_t inputPullMode,
                       uint8_t edgeMode,
                       uint32_t counterDebounceUs,
-                      bool hardwareFilterOnly = false);
+                      bool hardwareFilterOnly = false,
+                      bool auditWaterMeter = false);
 
     const char* id() const override { return driverId_; }
     bool begin() override;
@@ -57,6 +58,16 @@ private:
 
     bool syncCounter_(uint32_t nowMs) const;
     uint32_t debounceWindowMs_() const;
+    void auditSample_(uint32_t nowMs, bool logicalOn, int32_t delta, int hwCount) const;
+    void auditReadFailure_(uint32_t nowMs) const;
+
+    // Observational only, never used as a counting input.
+    struct AuditState {
+        uint64_t raw = 0, accepted = 0;
+        uint32_t lastMs = 0, lastErrorMs = 0, transitions = 0, negativeDeltas = 0, folds = 0;
+        bool initialized = false, logicalOn = false, readFailed = false;
+    };
+    mutable AuditState audit_{};
 
 #if FLOW_PCNT_USE_PULSE_CNT
     void configureEdgeModes_(pcnt_channel_edge_action_t& posMode, pcnt_channel_edge_action_t& negMode) const;
@@ -73,6 +84,7 @@ private:
     uint8_t inputPullMode_ = 0;
     uint8_t edgeMode_ = 1;
     uint32_t counterDebounceUs_ = 0;
+    bool auditWaterMeter_ = false;
     bool hardwareFilterOnly_ = false; // Skip sampled-level gate; retain PCNT glitch filtering.
 #if FLOW_PCNT_USE_PULSE_CNT
     pcnt_unit_handle_t unit_ = nullptr;
