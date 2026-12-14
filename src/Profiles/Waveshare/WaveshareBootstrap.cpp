@@ -57,8 +57,20 @@ IoSlotId findIoSlotForDomainSlot(const DomainSpec& domain, DomainSlotId id)
     return IO_SLOT_INVALID;
 }
 
+void bootTrace(const char* step)
+{
+    Serial.printf("[BOOT-DIAG] %lu ms %s heap=%lu internal=%lu largest=%lu psram=%lu stack_min=%lu\n",
+        (unsigned long)millis(), step, (unsigned long)ESP.getFreeHeap(),
+        (unsigned long)heap_caps_get_free_size(MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT),
+        (unsigned long)heap_caps_get_largest_free_block(MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT),
+        (unsigned long)ESP.getFreePsram(), (unsigned long)uxTaskGetStackHighWaterMark(nullptr));
+    Serial.flush();
+}
+
 void requireSetup(bool ok, const char* step)
 {
+    Serial.printf("[BOOT-DIAG] result=%s step=%s\n", ok ? "OK" : "FAIL", step ? step : "unknown");
+    bootTrace("checkpoint");
     if (ok) return;
     Log::error((LogModuleId)LogModuleIdValue::Core, "setup failure: %s", step ? step : "unknown");
     if (!Log::hub()) {
@@ -273,7 +285,9 @@ namespace Waveshare {
 
 void setupProfile(AppContext& ctx)
 {
+    bootTrace("before module instances");
     ModuleInstances& modules = moduleInstances();
+    bootTrace("after module instances");
 
     Serial.begin(Board::SerialMap::uart0Baud());
     delay(50);
@@ -290,14 +304,22 @@ void setupProfile(AppContext& ctx)
         requireSetup(tlsMemoryPolicyInstalled, "install TLS PSRAM memory policy");
     }
 
-    ctx.preferences.begin(NvsKeys::StorageNamespace, false);
+    bootTrace("before NVS open");
+    const bool nvsOk = ctx.preferences.begin(NvsKeys::StorageNamespace, false);
+    Serial.printf("[BOOT-DIAG] NVS open=%s\n", nvsOk ? "OK" : "FAIL");
+    bootTrace("after NVS open");
     ctx.registry.setPreferences(ctx.preferences);
+    bootTrace("before release SPIFFS mount");
     requireSetup(ReleaseStorage::beginReleaseFilesystem(), "mount release filesystem");
+    bootTrace("before runtime filesystem mount");
     requireSetup(ReleaseStorage::beginRuntimeFilesystem(), "mount runtime filesystem");
+    bootTrace("before register modules");
     registerModules(ctx, modules);
     modules.hmiModule.setRemoteUdpServer(&modules.hmiUdpServerModule);
     modules.poolDeviceModule.configureDomainStatus(*ctx.domain, &Profiles::Waveshare::IoLayout::bindingPortExists);
+    bootTrace("before configure IO");
     configureIoModule(ctx, modules);
+    bootTrace("before configure pool devices");
     configurePoolDevices(ctx, modules);
     modules.modbusTcpServerModule.setPoolDeviceModule(&modules.poolDeviceModule);
     modules.webInterfaceModule.setModbusTcpServerModule(&modules.modbusTcpServerModule);
@@ -311,8 +333,11 @@ void setupProfile(AppContext& ctx)
         requireSetup(modules.mqttModule.registerRuntimeProvider(&modules.poolDeviceModule), "register runtime provider pooldev");
     }
 
+    bootTrace("before init all modules");
     requireSetup(ctx.moduleManager.initAll(ctx.registry, ctx.services), "init modules");
+    bootTrace("before post init");
     postInit(ctx, modules);
+    bootTrace("profile setup complete");
 }
 
 void loopProfile(AppContext& ctx)
