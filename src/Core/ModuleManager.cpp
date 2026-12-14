@@ -110,8 +110,6 @@ bool ModuleManager::buildInitOrder() {
                 if (!dep) {
                     Log::error(LOG_MODULE_ID, "missing dependency: module=%s requires=%s",
                                toString(m->moduleId()), toString(depId));
-                    Serial.printf("[BOOT-DIAG] missing dependency module=%s requires=%s\n", toString(m->moduleId()), toString(depId));
-                    Serial.flush();
                     return false;
                 }
 
@@ -146,11 +144,6 @@ bool ModuleManager::buildInitOrder() {
             for (uint8_t i = 0; i < count; ++i) {
                 if (modules[i] && !placed[i]) {
                     Log::error(LOG_MODULE_ID, "not placed module=%s", toString(modules[i]->moduleId()));
-                    Serial.printf("[BOOT-DIAG] unresolved dependency module=%s\n", toString(modules[i]->moduleId()));
-                    for (uint8_t d = 0; d < modules[i]->dependencyCount(); ++d) {
-                        Serial.printf("[BOOT-DIAG] requires=%s\n", toString(modules[i]->dependency(d)));
-                    }
-                    Serial.flush();
                 }
             }
             return false;
@@ -173,15 +166,7 @@ bool ModuleManager::initAll(ConfigStore& cfg, ServiceRegistry& services) {
 
     // dbgDumpModules(modules, count); // debug dump
 
-    Serial.printf("[BOOT-DIAG] buildInitOrder begin count=%u\n", (unsigned)count);
-    Serial.flush();
-    if (!buildInitOrder()) {
-        Serial.println("[BOOT-DIAG] FAIL buildInitOrder");
-        Serial.flush();
-        return false;
-    }
-    Serial.printf("[BOOT-DIAG] buildInitOrder OK ordered=%u\n", (unsigned)orderedCount);
-    Serial.flush();
+    if (!buildInitOrder()) return false;
 
     for (uint8_t i = 0; i < orderedCount; ++i) {
         const ModuleId moduleId = ordered[i]->moduleId();
@@ -191,17 +176,7 @@ bool ModuleManager::initAll(ConfigStore& cfg, ServiceRegistry& services) {
         }
         ///Logger::log(LogLevel::Info, "MOD", "Init %s", ordered[i]->moduleId());
         Log::debug(LOG_MODULE_ID, "init: %s", toString(moduleId));
-        const uint32_t started = millis();
-        Serial.printf("[BOOT-DIAG] init begin module=%s internal=%lu psram=%lu\n", toString(moduleId),
-                      (unsigned long)heap_caps_get_free_size(MALLOC_CAP_INTERNAL),
-                      (unsigned long)heap_caps_get_free_size(MALLOC_CAP_SPIRAM));
-        Serial.flush();
         ordered[i]->init(cfg, services);
-        Serial.printf("[BOOT-DIAG] init returned module=%s ms=%lu internal=%lu psram=%lu\n", toString(moduleId),
-                      (unsigned long)(millis() - started),
-                      (unsigned long)heap_caps_get_free_size(MALLOC_CAP_INTERNAL),
-                      (unsigned long)heap_caps_get_free_size(MALLOC_CAP_SPIRAM));
-        Serial.flush();
         if (logModuleId != (LogModuleId)LogModuleIdValue::Unknown) {
             (void)Log::registerModule(logModuleId, toString(moduleId));
         }
@@ -212,43 +187,21 @@ bool ModuleManager::initAll(ConfigStore& cfg, ServiceRegistry& services) {
     wireCoreServices(services, cfg);
 
     /// Load persistent config after all modules registered their variables.
-    Serial.println("[BOOT-DIAG] loadPersistent begin");
-    Serial.flush();
     cfg.loadPersistent();
-    Serial.println("[BOOT-DIAG] loadPersistent returned");
-    Serial.flush();
+
+    for (uint8_t i = 0; i < orderedCount; ++i) ordered[i]->onConfigPrepared(cfg, services);
 
     for (uint8_t i = 0; i < orderedCount; ++i) {
-        Serial.printf("[BOOT-DIAG] onConfigPrepared module=%s\n", toString(ordered[i]->moduleId()));
-        Serial.flush();
-        ordered[i]->onConfigPrepared(cfg, services);
-    }
-
-    for (uint8_t i = 0; i < orderedCount; ++i) {
-        Serial.printf("[BOOT-DIAG] onConfigLoaded module=%s\n", toString(ordered[i]->moduleId()));
-        Serial.flush();
         ordered[i]->onConfigLoaded(cfg, services);
     }
 
-    Serial.println("[BOOT-DIAG] declareTasks begin");
-    Serial.flush();
-    if (!declareTasks_()) {
-        Serial.println("[BOOT-DIAG] FAIL declareTasks");
-        Serial.flush();
-        return false;
-    }
-    Serial.println("[BOOT-DIAG] declareTasks OK");
-    Serial.flush();
+    if (!declareTasks_()) return false;
 
     startupEpochMs_ = millis();
     startupFlags_ = (uint8_t)(kStartupPreparedFlag | kStartupActiveFlag);
     startupStartedMask_ = 0U;
 
-    Serial.println("[BOOT-DIAG] tickStartup begin");
-    Serial.flush();
     if (!tickStartup(cfg, services)) {
-        Serial.println("[BOOT-DIAG] FAIL tickStartup");
-        Serial.flush();
         return false;
     }
 
@@ -288,19 +241,13 @@ bool ModuleManager::startModule_(uint8_t orderedIdx, ConfigStore& cfg, ServiceRe
     if (!dependenciesStarted_(*module)) return true;
     if (!module->canStart(cfg, services)) return true;
 
-    Serial.printf("[BOOT-DIAG] onStart module=%s\n", toString(module->moduleId()));
-    Serial.flush();
     module->onStart(cfg, services);
 
     uint8_t startedTasks = 0;
     for (uint8_t i = 0; i < taskEntryCount; ++i) {
         TaskEntry& entry = taskEntries[i];
         if (entry.module != module || entry.deferred) continue;
-        if (!startTask_(entry)) {
-            Serial.printf("[BOOT-DIAG] FAIL startTask module=%s task=%s\n", toString(module->moduleId()), entry.spec.name);
-            Serial.flush();
-            return false;
-        }
+        if (!startTask_(entry)) return false;
         ++startedTasks;
     }
 
@@ -354,20 +301,12 @@ bool ModuleManager::declareTask_(Module& module, const ModuleTaskSpec& spec, boo
     if (!isValidTaskSpec(spec) || spec.minStackFreeBytes == 0U ||
         spec.minStackFreeBytes > spec.stackSize ||
         taskEntryCount >= Limits::Core::Capacity::MaxTaskHealthEntries) {
-        Serial.printf("[BOOT-DIAG] invalid task module=%s task=%s id=%u stack=%lu minFree=%lu count=%u capacity=%u valid=%u\n",
-                      toString(module.moduleId()), spec.name ? spec.name : "(null)", (unsigned)id,
-                      (unsigned long)spec.stackSize, (unsigned long)spec.minStackFreeBytes,
-                      (unsigned)taskEntryCount, (unsigned)Limits::Core::Capacity::MaxTaskHealthEntries,
-                      (unsigned)isValidTaskSpec(spec));
-        Serial.flush();
         Log::error(LOG_MODULE_ID, "invalid task spec or full registry id=%u count=%u",
                    (unsigned)id, (unsigned)taskEntryCount);
         return false;
     }
     for (uint8_t i = 0; i < taskEntryCount; ++i) {
         if (taskEntries[i].id == id) {
-            Serial.printf("[BOOT-DIAG] duplicate task module=%s id=%u\n", toString(module.moduleId()), (unsigned)id);
-            Serial.flush();
             Log::error(LOG_MODULE_ID, "duplicate task id=%u", (unsigned)id);
             return false;
         }
