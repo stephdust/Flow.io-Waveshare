@@ -60,7 +60,7 @@ namespace Task {
 /** @brief Default FreeRTOS task stack size used by `Module::taskStackSize`. */
 constexpr uint16_t DefaultStackSize = 3072;
 /** @brief Arduino bootstrap stack for the Waveshare profile, in internal RAM. */
-constexpr uint16_t ArduinoLoopStackSize = 6400;
+constexpr uint16_t ArduinoLoopStackSize = 8192;
 }  // namespace Task
 
 namespace Timing {
