@@ -298,3 +298,5 @@ Pompe désinfectant et électrolyseur mutuellement exclusifs : conserver la cart
 - Désinfection en tuiles natives : résolution de la cible selon le traitement actif, déduplication des deux entités canoniques, aucune tuile de désinfection si traitement inconnu ou désactivé. Les tuiles obsolètes sont démontées lors d'un changement de cible. Design natif et actions originales conservés. Compilation et tests de transition encore à vérifier.
 
 - Audit Équipements : les deux représentations utilisent désormais l'ordre choisi dans l'éditeur, sans doublon du rôle désinfection. Le composant de commandes reprend le même rendu control() que la section extraite. La CI 49616698330 était encore en cours au contrôle ; conserver la section redondante jusqu'à validation. Vérifier également les paramètres visuels originaux avant suppression.
+
+- Contrôle visuel du code Équipements : les paramètres visuals originaux sont propres aux mesures et jauges, non aux commandes ; la présentation commandes hérite des styles et du rendu control() originaux. Contrôle du rendu réel et des transitions encore requis. Aucun doublon supprimé à cette étape.
