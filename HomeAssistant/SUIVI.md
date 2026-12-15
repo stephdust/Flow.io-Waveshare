@@ -248,3 +248,9 @@ Contraintes : dépôt GitHub unique, version commune Flow.io/HA, aucun propriét
 - 11 types supplémentaires : qualité eau, cuves, statistiques (grille de jauges historique) ; programmation, entrées/sorties, consignes, météo, maintenance, connectivité, mises à jour (grille native historique). Total prévu 34 types.
 - Sélection manuelle des entités existantes, domaines filtrés pour les tuiles. Sorties basculables sur icône ; autres commandes via dialogue natif HA. Aucun nouveau calcul, rappel, prévision ou service firmware créé ; fonctionnalités dépendantes des entités HA disponibles.
 - Commits 6ead1d35, 8bc0135b, 0980eb7a. Compilation et tests HA/CI non vérifiés. Firmware/main/dev inchangés.
+
+## Reconstruction depuis les sources originales
+
+- Catalogue original restauré, puis extraction de neuf sections de Piscine avec réutilisation des méthodes et styles originaux.
+- Carte composite retirée du sélecteur, compatibilité des configurations existantes conservée provisoirement.
+- Restent : dédoublonnage des modes, équipements et horaires, éditeurs spécialisés, nettoyage des sources expérimentales, compilation et validation HA. Aucun résultat de test revendiqué.
