@@ -19,7 +19,23 @@ test('annulation de confirmation et indisponibilité',async({page})=>{
  expect(await page.evaluate(()=>(window as any).demo.calls.length)).toBe(0);
 });
 test('anneau : une absence ne devient pas zéro',async({page})=>{const tile=page.locator('[data-role=disinfection_tank_percent]');await page.evaluate(()=>{const d=(window as any).demo;delete d.hass.states['sensor.fio_data_117'];d.apply();});await expect(tile).toContainText('Entité absente');await expect(tile.locator('flowio-gauge')).toHaveCount(0);await page.evaluate(()=>{const d=(window as any).demo;d.hass.states['sensor.fio_data_117']={state:'0',attributes:{unit_of_measurement:'%'}};d.apply();});await expect(tile.locator('flowio-gauge')).toHaveJSProperty('value',0);await expect(tile.locator('.dial')).toHaveAttribute('data-quality','bad');});
-test('éditeur : le mode est déterminé par le firmware, pas par une option redondante',async({page})=>{const result=await page.evaluate(async()=>{const d=(window as any).demo,e=document.createElement('flowio-pool-card-editor')as any;e.setConfig(d.config);e.hass=d.card.hass;document.body.append(e);await e.updateComplete;const form=e.shadowRoot.querySelector('ha-form'),display=form.schema.find((field:any)=>field.name==='display'),modeOptions=display.schema.find((field:any)=>field.name==='modes').selector.select.options,informationOptions=display.schema.find((field:any)=>field.name==='information').selector.select.options;let c:any;e.addEventListener('config-changed',(event:any)=>c=event.detail.config);form.dispatchEvent(new CustomEvent('value-changed',{detail:{value:{...d.config,display:{...d.config.display,equipment:[],treatment:'oxygen'}}},bubbles:true,composed:true}));e.remove();return{equipment:c.display.equipment,hasTreatment:'treatment'in c.display,hasTreatmentSelector:display.schema.some((field:any)=>field.name==='treatment'),modeLabel:modeOptions.find((option:any)=>option.value==='disinfection_type').label,informationLabel:informationOptions.find((option:any)=>option.value==='treatment_type').label};});expect(result).toEqual({equipment:[],hasTreatment:false,hasTreatmentSelector:false,modeLabel:'Commande · type de désinfection',informationLabel:'Badge · traitement annoncé'});});
+test('éditeurs indépendants : mode firmware et badge traitement sans option redondante',async({page})=>{
+ const result=await page.evaluate(async()=>{
+  const d=(window as any).demo;
+  const results:any[]=[];
+  for(const [tag,group,option] of [['flowio-treatment-modes-card','modes','disinfection_type'],['flowio-system-information-card','information','treatment_type']]){
+   const e=document.createElement(tag+'-editor') as any;
+   e.setConfig({...d.config,type:'custom:'+tag});e.hass=d.card.hass;document.body.append(e);await e.updateComplete;
+   const form=e.shadowRoot.querySelector('ha-form'),display=form.schema.find((field:any)=>field.name==='display');
+   const field=display.schema.find((field:any)=>field.name===group);
+   let config:any;e.addEventListener('config-changed',(event:any)=>config=event.detail.config);
+   form.dispatchEvent(new CustomEvent('value-changed',{detail:{value:{...d.config,display:{...d.config.display,[group]:[option],treatment:'oxygen'}}},bubbles:true,composed:true}));
+   results.push({type:config.type,hasTreatment:'treatment'in config.display,hasTreatmentSelector:display.schema.some((f:any)=>f.name==='treatment'),label:field.selector.select.options.find((o:any)=>o.value===option).label});e.remove();
+  }
+  return results;
+ });
+ expect(result).toEqual([{type:'custom:flowio-treatment-modes-card',hasTreatment:false,hasTreatmentSelector:false,label:'Commande · type de désinfection'},{type:'custom:flowio-system-information-card',hasTreatment:false,hasTreatmentSelector:false,label:'Badge · traitement annoncé'}]);
+});
 test('actions firmware, forçage temporaire et télémétrie calculée',async({page})=>{
  await page.evaluate(()=>{const d=(window as any).demo;Object.assign(d.hass.states,{
   'button.fio_pd_refill_ph':{state:'unknown',attributes:{}},
