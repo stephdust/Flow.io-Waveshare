@@ -87,6 +87,12 @@ Mettre à jour ce fichier à chaque évolution significative : décisions, actio
 - Chemins relatifs à la racine du projet ; Marketplace utilise le dépôt choisi par l'utilisateur ; OTA conserve les URL ConfigStore.
 - Conserver les crédits et liens historiques explicites.
 - [x] Version HA alignée sur firmware_version 2026.12.15 (package.json et lockfile).
-- [ ] Contrôle automatique de cohérence des versions.
+- [x] Contrôle automatique de cohérence des versions (`scripts/check_version.py`, intégré au build et CI).
 - [ ] Audit des références statiques dans les sources, scripts et workflows HA.
 - [ ] Validation de la distribution depuis un fork et de la sélection Marketplace avant publication.
+
+### Validation locale — 2026-12-15
+
+- PASS version commune 2026.12.15 ; Node 24.12.0, npm 11.6.2.
+- Linux PlatformIO : 143/143 tests, 26 fichiers, TypeScript OK, bundle 882.5 KiB, 11.63 s.
+- CI multi-OS et installation Marketplace restent à valider.
