@@ -256,3 +256,9 @@ Contraintes : dépôt GitHub unique, version commune Flow.io/HA, aucun propriét
 - Restent : dédoublonnage des modes, équipements et horaires, éditeurs spécialisés, nettoyage des sources expérimentales, compilation et validation HA. Aucun résultat de test revendiqué.
 
 - Suppression physique des 19 fichiers expérimentaux des anciennes bêtas et désenregistrement de la carte composite. Les composants originaux partagés sont conservés. Compilation et dédoublonnage fonctionnel encore à vérifier.
+
+### Migration des tests navigateur
+- Démo migrée vers dix sections indépendantes, dont les informations système originales.
+- Tests des échelles, thèmes, dimensions, commandes et éditeurs partiellement adaptés ; assertions fonctionnelles conservées.
+- Compilation Linux et Windows validée au commit 78837316 ; Playwright encore en échec à ce commit. Nouvelle validation en cours au commit 25eaa74a (action 169).
+- Restent : migration exhaustive des scénarios, dédoublonnage du catalogue, fonctionnalités supplémentaires et validation HA réelle.
