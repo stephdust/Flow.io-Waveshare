@@ -318,3 +318,5 @@ Une seule carte Sondes avec deux présentations exclusives (individuelle et coll
 - Sondes : modèle commun créé avec deux configurations originales indépendantes et conservation des grid_options ; trois tests ajoutés. Le raccordement des rendus et éditeurs originaux reste à réaliser, aucune registration supprimée. CI non vérifiée.
 
 - Sondes : raccordement des deux rendus et éditeurs originaux via composition, choix natif HA, conservation indépendante des configurations. L'ancienne carte individuelle reste enregistrée temporairement jusqu'à validation. Compilation et tests navigateur non vérifiés ; contrôler aussi les événements et la préservation des réglages lors du changement de présentation.
+
+- CI 49630799558 : builds Linux/Windows et package Marketplace Linux réussis ; guard 49630799735 réussi. Playwright volontairement suspendu. Correction de la stabilité de l’éditeur Sondes : ne pas réinjecter sa propre configuration à chaque événement de modification. Nouvelle CI et validation navigateur nécessaires avant retrait de la registration individuelle.
