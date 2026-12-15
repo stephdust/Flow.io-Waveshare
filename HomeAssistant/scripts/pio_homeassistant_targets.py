@@ -20,6 +20,8 @@ for name, mode, title in (
     ("check", "check", "Check Home Assistant TypeScript"),
     ("test", "test", "Test Home Assistant cards"),
     ("audit", "audit", "Audit Home Assistant npm dependencies"),
+    ("package", "package", "Prepare Home Assistant Marketplace package"),
+    ("release", "release", "Create GitHub draft release (no publication)"),
 ):
     env.AddCustomTarget(
         name=name,
