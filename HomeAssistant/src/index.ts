@@ -20,7 +20,7 @@ import './flowio-anim-card';
 // Keep legacy custom elements registered for existing dashboards, but hide
 // superseded cards from the HA card picker.
 const registry = (window as Window & { customCards?: Array<Record<string, unknown>> }).customCards;
-const hidden = new Set(['flowio-filtration-card','flowio-treatment-card','flowio-equipment-card','flowio-pool-card','flowio-actuator-card','flowio-anim-card']);
+const hidden = new Set(["flowio-header-card","flowio-filtration-card","flowio-treatment-card","flowio-equipment-card","flowio-modes-card","flowio-probes-card","flowio-probe-card","flowio-alarms-card","flowio-status-card","flowio-override-card","flowio-graph-card","flowio-pool-card","flowio-history-card","flowio-state-history-card","flowio-actuator-card","flowio-alarm-detail-card","flowio-anim-card"]);
 if (registry) {
   for (let i = registry.length - 1; i >= 0; i--) {
     const card = registry[i];
