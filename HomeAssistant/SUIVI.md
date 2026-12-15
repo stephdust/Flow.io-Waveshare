@@ -347,3 +347,5 @@ Les dix registrations de flowio-native-specialized.ts existent : programmation m
 - Décision explicite utilisateur : conserver uniquement les dessins de Christophe. Ne pas réintroduire les SVG expérimentaux de beta12. Restaurer les fonctionnalités manquantes en réutilisant exclusivement les dessins, styles et animations originaux, sans nouvelle interprétation graphique. Aucun changement fonctionnel dans ce commit.
 
 - Individuelles : restauration des mesures facultatives RPM/débit/pression, température, cuve/volume/pH, volume remplissage via grille native originale interne non cataloguée, dans les deux présentations. Sélecteurs HA sensor, unités natives, aucun SVG ni nouvelle commande. Compilation et rendu à vérifier ; consignes et commande distincte restent ouvertes.
+
+- Consignes individuelles filtration/chauffage : sélection facultative number/input_number, validation du domaine, affichage dans grille native de mesures, modification via détails HA (pas de commande directe ajoutée). Aucun dessin ajouté. CI mesures 49637835868 en cours, guard réussi. Commande distincte et autorisation restent à traiter ; compilation/rendu à vérifier.
