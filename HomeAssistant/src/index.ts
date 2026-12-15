@@ -73,8 +73,6 @@ import './flowio-specialized-tiles';
 const GaugeGrid=customElements.get('flowio-sensor-grid-card') as CardConstructor;
 const GaugeEditor=customElements.get('flowio-sensor-grid-card-editor')!;
 for(const [kind,label,description] of [
- ['water-quality','Qualité de l’eau','Jauges pH, ORP et température sélectionnées.'],
- ['chemical-tanks','Cuves de produits','Niveaux, autonomie et mesures disponibles, sélectionnés dans HA.'],
  ['consumption-statistics','Statistiques','Compteurs et statistiques calculés par les entités HA sélectionnées.']
 ]){
  const tag='flowio-'+kind+'-card';
@@ -88,4 +86,36 @@ for(const [kind,label,description] of [
  bindPublicType(tag);
  const registry=window as Window & {customCards?:Array<Record<string,unknown>>};
  (registry.customCards??=[]).push({type:tag,name:'Flow.io '+label,description,preview:true});
+}
+
+import { normalizeConfig as normalizePoolConfig, DISPLAY_OPTIONS, type PoolConfig } from './model';
+const Pool=customElements.get('flowio-pool-card') as CardConstructor;
+const PoolEditor=customElements.get('flowio-pool-card-editor')!;
+const originalSections: Array<{id:string;title:string;display:Partial<PoolConfig['display']>}>=[
+ {id:'water-quality',title:'Qualité de l’eau',display:{measurements:['ph','orp'],injections:['ph_injected','disinfection_injected'],setpoints:['ph_setpoint','orp_setpoint']}},
+ {id:'pressure',title:'Pression',display:{measurements:['pressure']}},
+ {id:'temperatures',title:'Températures',display:{measurements:['water_temperature','air_temperature']}},
+ {id:'chemical-tanks',title:'Cuves de produits',display:{tanks:['ph_tank','ph_tank_percent','disinfection_tank','disinfection_tank_percent'],operations:['refill_ph','refill_disinfection']}},
+ {id:'original-equipment',title:'Commandes équipements',display:{equipment:[...DISPLAY_OPTIONS.equipment]}},
+ {id:'original-modes',title:'Modes et stratégie',display:{modes:[...DISPLAY_OPTIONS.modes]}},
+ {id:'original-timing',title:'Horaires et temps de marche',display:{timing:[...DISPLAY_OPTIONS.timing],operations:['reset_filtration','reset_ph','reset_disinfection','timed_override']}},
+ {id:'original-telemetry',title:'Valeurs et télémétrie',display:{calculated_values:[...DISPLAY_OPTIONS.calculated_values],device_metrics:[...DISPLAY_OPTIONS.device_metrics],values_telemetry:true}},
+ {id:'original-operations',title:'Actions Flow.io',display:{operations:[...DISPLAY_OPTIONS.operations]}},
+ {id:'original-information',title:'Informations et diagnostic',display:{information:[...DISPLAY_OPTIONS.information]}}
+];
+for(const section of originalSections){
+ const tag='flowio-'+section.id+'-card';
+ class Section extends Pool {
+  static getConfigElement(){return document.createElement(tag+'-editor');}
+  static getStubConfig(){
+   const display={...Object.fromEntries(Object.keys(DISPLAY_OPTIONS).map(key=>[key,[]])),values_telemetry:false,...section.display};
+   return {...normalizePoolConfig({title:section.title,display}),type:'custom:'+tag};
+  }
+ }
+ class Editor extends PoolEditor {}
+ customElements.define(tag,Section);
+ customElements.define(tag+'-editor',Editor);
+ bindPublicType(tag);
+ const registry=window as Window & {customCards?:Array<Record<string,unknown>>};
+ (registry.customCards??=[]).push({type:tag,name:'Flow.io '+section.title,description:'Composant original de la carte Piscine, avec son rendu et son éditeur.',preview:true});
 }
