@@ -1,10 +1,9 @@
-import {FlowioEquipmentCard,FlowioEquipmentCardEditor} from './flowio-equipment-card';
-import {normalizeTileGridConfig} from './tile-grid';
+import {FlowioEquipmentCard,FlowioEquipmentCardEditor,normalizeEquipmentConfig} from './flowio-equipment-card';
 const equipment=[['filtration-pump','Pompe de filtration'],['heat-pump','Pompe à chaleur'],['robot','Robot'],['lighting','Éclairage'],['ph-pump','Pompe pH'],['disinfection-pump','Pompe désinfectant'],['electrolyzer','Électrolyseur'],['filling','Remplissage']] as const;
 for(const [id,title] of equipment){
  const tag='flowio-'+id+'-card';
  const normalize=(input:unknown)=>{
-  const config=normalizeTileGridConfig(input,'custom:'+tag,title);
+  const config=normalizeEquipmentConfig(input,'custom:'+tag,title);
   if(config.entities.length>1)throw new Error('Choisir une seule entité.');
   return {...config,columns:1};
  };
