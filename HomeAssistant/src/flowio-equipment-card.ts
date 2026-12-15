@@ -1,3 +1,4 @@
+import {effectiveEquipmentEntities} from './equipment-model';
 import {html} from 'lit';
 import {FlowioPoolCard} from './flowio-pool-card';
 import {normalizeConfig,idFor,DISPLAY_OPTIONS,type PoolConfig,type Hass} from './model';
@@ -23,11 +24,7 @@ customElements.define('flowio-equipment-controls-view',EquipmentControls);
 export class FlowioEquipmentCard extends FlowioTileGridCard {
   protected normalizeConfig(input: unknown): TileGridConfig { return normalizeEquipmentConfig(input); }
   protected tileEntities(c:TileGridConfig):string[]{
-    const pool=normalizeConfig({title:c.title,entity_prefix:c.entity_prefix});
-    const pump=idFor(pool,'disinfection_pump'),swg=idFor(pool,'electrolyzer');
-    const treatment=this.hass?treatmentFromFirmware(this.hass,c.entity_prefix):undefined;
-    const target=treatment==='electrolyzer'?swg:treatment==='chlorine_bromine'||treatment==='oxygen'?pump:undefined;
-    return [...new Set(c.entities.flatMap(id=>id===pump||id===swg?(target?[target]:[]):[id]))];
+    return effectiveEquipmentEntities(c,this.hass);
   }
   private controls?:EquipmentControls;
   private controlsConfigKey?:string;
