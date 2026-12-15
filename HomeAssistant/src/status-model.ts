@@ -11,6 +11,7 @@ export interface StatusConfig {
   title: string;
   entity_prefix: string;
   items: StatusItem[];
+  extra_entities?: string[];
   grid_options?: Record<string, unknown>;
 }
 
@@ -35,6 +36,8 @@ export function normalizeStatusConfig(input: unknown): StatusConfig {
   if (!Array.isArray(supplied) || supplied.some(value => typeof value !== 'string' || !(STATUS_ITEMS as readonly string[]).includes(value))) {
     throw new Error('Choisir les informations proposées');
   }
+  const extra=raw.extra_entities??[];
+  if(!Array.isArray(extra)||extra.some(id=>typeof id!=='string'||! /^(sensor|binary_sensor|device_tracker)\.[a-z0-9_]+$/.test(id)))throw new Error('Entités supplémentaires invalides');
   const grid_options = raw.grid_options === undefined ? undefined : raw.grid_options;
   if (grid_options !== undefined && (!grid_options || typeof grid_options !== 'object' || Array.isArray(grid_options))) {
     throw new Error('grid_options doit être un objet');
@@ -44,6 +47,7 @@ export function normalizeStatusConfig(input: unknown): StatusConfig {
     title,
     entity_prefix: normalizePrefix(raw.entity_prefix),
     items: [...new Set(supplied)] as StatusItem[],
+    ...(extra.length?{extra_entities:[...new Set(extra)] as string[]}:{}),
     ...(grid_options ? { grid_options: grid_options as Record<string, unknown> } : {})
   };
 }
