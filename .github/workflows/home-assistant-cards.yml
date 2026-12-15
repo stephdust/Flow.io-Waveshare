@@ -13,7 +13,11 @@ permissions:
   contents: read
 jobs:
   check:
-    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, windows-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
     defaults:
       run:
         working-directory: HomeAssistant
@@ -24,22 +28,25 @@ jobs:
           node-version-file: HomeAssistant/.nvmrc
           package-manager-cache: false
       - run: node --version && npm --version
-      - run: npm ci --no-audit --no-fund
-      - run: npm test
-      - run: npm run build
-      - run: npx playwright install --with-deps chromium
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - run: python scripts/build.py
+      - run: npx playwright install chromium
+      - if: runner.os == 'Linux'
+        run: npx playwright install-deps chromium
       - run: npx playwright test --grep-invert @readme-snapshot
       - run: npm run build
       - uses: actions/upload-artifact@v6
         if: always()
         with:
-          name: home-assistant-browser-report
+          name: home-assistant-browser-report-${{ matrix.os }}
           path: |
             HomeAssistant/playwright-report/
             HomeAssistant/test-results/
       - uses: actions/upload-artifact@v6
         if: success()
         with:
-          name: flowio-home-assistant-cards
+          name: flowio-home-assistant-cards-${{ matrix.os }}
           path: HomeAssistant/dist/flowio-home-assistant-cards.js
           if-no-files-found: error
