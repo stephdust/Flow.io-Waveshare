@@ -8,7 +8,7 @@ const sections=[
  {id:'temperatures',title:'Températures',measurements:['water_temperature','air_temperature']},
  {id:'chemical-tanks',title:'Cuves de traitement',measurements:[],tanks:['ph_tank','ph_tank_percent','disinfection_tank','disinfection_tank_percent'],operations:['refill_ph','refill_disinfection']}
  ,
- {id:'daily-timing',title:'Horaires et temps de marche',measurements:[],timing:[...DISPLAY_OPTIONS.timing],operations:['reset_filtration','reset_ph','reset_disinfection','timed_override']},
+ {id:'daily-timing',title:'Horaires et temps de marche',measurements:[],timing:[...DISPLAY_OPTIONS.timing],operations:['reset_filtration','reset_ph','reset_disinfection','reset_filling','reset_electrolyzer','reset_all','timed_override']},
  {id:'telemetry',title:'Valeurs et télémétrie',measurements:[],calculated_values:[...DISPLAY_OPTIONS.calculated_values],device_metrics:[...DISPLAY_OPTIONS.device_metrics],values_telemetry:true}
  ,
  {id:'diagnostics',title:'Diagnostic des entités',measurements:[],information:['diagnostics']},
