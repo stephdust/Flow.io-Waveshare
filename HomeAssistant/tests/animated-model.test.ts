@@ -41,3 +41,12 @@ it('requires opt-in and available command entities',()=>{
  expect(commandTarget(hass,{...m,control:true,command_entity:'switch.absent'})).toBeUndefined();
  expect(setpointTarget(hass,{...m,control:true})?.value).toBe(1200);
 });
+
+it('discovers dosing electrolysis and filling without guessing tank slots',()=>{
+ const e={state:'off',attributes:{}};
+ const modules=discoverEquipment({states:{'switch.pool_io_ph_pmp':e,'switch.pool_io_chl_pmp':e,'switch.pool_io_chl_gen':e,'switch.pool_io_fill_pmp':e,'sensor.pool_io_ph':e,'sensor.pool_io_orp':e}});
+ expect(modules.map(m=>m.kind)).toEqual(['ph_pump','disinfection_pump','electrolyzer','filling']);
+ expect(modules[0].quality_entity).toBe('sensor.pool_io_ph');
+ expect(modules[0].tank_entity).toBe('');
+ expect(modules.every(m=>!m.control)).toBe(true);
+});
