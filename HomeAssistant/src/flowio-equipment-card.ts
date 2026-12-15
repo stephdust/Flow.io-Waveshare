@@ -38,7 +38,7 @@ export class FlowioEquipmentCard extends FlowioTileGridCard {
     const pool=normalizeConfig({title:c.title,entity_prefix:c.entity_prefix});
     const treatment=treatmentFromFirmware(h,c.entity_prefix);
     const selected=(role:typeof DISPLAY_OPTIONS.equipment[number],entity:string)=>role==='disinfection_pump'?[idFor(pool,'disinfection_pump'),idFor(pool,'electrolyzer')].includes(entity):idFor(pool,role)===entity;
-    const roles=DISPLAY_OPTIONS.equipment.filter(role=>c.entities.some(entity=>selected(role,entity)));
+    const roles=[...new Set(c.entities.flatMap(entity=>DISPLAY_OPTIONS.equipment.filter(role=>selected(role,entity))))];
     if(!this.controls)this.controls=document.createElement('flowio-equipment-controls-view') as EquipmentControls;
     const key=JSON.stringify([c,roles,treatment]);
     if(this.controlsConfigKey!==key){
