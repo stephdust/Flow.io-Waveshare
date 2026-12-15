@@ -205,3 +205,10 @@ Contraintes : dépôt GitHub unique, version commune Flow.io/HA, aucun propriét
 - Marketplace beta.2 installée ; découverte des deux installations et sélection manuelle confirmées. Animation filtration fonctionnelle mais intermittence signalée (texte En marche alors que filtration arrêtée), cause non isolée ; comparer état HA lors de récidive.
 - Cases à cocher de découverte et suppression des libellés doublés (d0fe81f9), non encore validées en HA.
 - Modules chauffage, robot, éclairage indépendants : découverte par conventions existantes, état HA, SVG provisoires, température eau optionnelle pour chauffage, ajout manuel. Test supplémentaire ajouté. Compilation et validation HA à effectuer. Aucun pilotage ajouté, main/dev inchangées.
+
+### Pilotage et publication beta.4
+
+- Beta.3 installée via Marketplace après publication en release normale ; pré-release non fonctionnelle selon retour utilisateur.
+- Pilotage individuel opt-in, entité de commande distincte facultative, services HA turn_on/turn_off, consignes number/input_number bornées, état graphique indépendant des commandes, erreur de service affichée.
+- Les tags beta.N sont désormais préparés comme brouillons de releases normales, publication manuelle conservée. Aucun changement firmware/main/dev.
+- Test unitaire ajouté ; compilation et validation HA restent à effectuer.
