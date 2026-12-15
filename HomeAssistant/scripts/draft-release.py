@@ -36,9 +36,13 @@ def main():
         if hashlib.sha256((package / name).read_bytes()).hexdigest() != sums.get(name):
             raise SystemExit("Checksum mismatch: " + name)
     # Resolve the current checkout's repository via gh, never a hardcoded owner.
-    repo = subprocess.check_output(["gh", "repo", "view", "--json", "nameWithOwner",
+    origin = git("remote", "get-url", "origin")
+    repo = subprocess.check_output(["gh", "repo", "view", origin, "--json", "nameWithOwner",
                                     "--jq", ".nameWithOwner"], cwd=ROOT, text=True).strip()
-    # Do not attach to or overwrite an existing tag. GitHub rejects duplicate releases.
+    # Refuse existing tags; never attach to an older source commit.
+    if git("ls-remote", "--tags", "origin", "refs/tags/" + tag):
+        raise SystemExit("Tag already exists; use the existing release process instead")
+    # GitHub rejects duplicate releases.
     subprocess.run(["gh", "release", "create", tag, "--repo", repo,
                     "--target", commit, "--draft", "--latest=false",
                     "--title", "Flow.io " + version,
