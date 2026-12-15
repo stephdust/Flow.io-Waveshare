@@ -136,9 +136,18 @@ def local_workspace():
 
 def main():
     mode = sys.argv[1] if len(sys.argv) > 1 else "build"
-    if mode not in ("build", "check", "test", "audit"):
-        raise SystemExit("Expected build, check, test or audit")
-    check_version()
+    if mode not in ("build", "check", "test", "audit", "package", "release"):
+        raise SystemExit("Expected build, check, test, audit, package or release")
+    version = check_version()
+    package = ROOT / "dist" / "marketplace"
+    if mode == "release":
+        subprocess.run([sys.executable, str(ROOT / "scripts" / "draft-release.py"),
+                        str(package), "v" + version], cwd=ROOT, check=True)
+        return 0
+    if mode == "package":
+        commit = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip()
+        if subprocess.check_output(["git", "status", "--porcelain", "--untracked-files=no"], cwd=ROOT, text=True).strip():
+            raise RuntimeError("Tracked source files must be clean")
     workspace = local_workspace()
     directory = runtime()
     node = directory / ("node.exe" if WINDOWS else "node")
@@ -169,7 +178,7 @@ def main():
         stamp.write_text(fingerprint + "\n")
     else:
         print("Reusing local npm dependencies", flush=True)
-    if mode == "build":
+    if mode in ("build", "package"):
         print("Running unit tests and building bundle...", flush=True)
         run("test")
         run("run", "build")
@@ -185,6 +194,26 @@ def main():
                 shutil.copy2(source, temporary)
                 temporary.replace(target)
         print(f"Validated bundle available in {output}", flush=True)
+        if mode == "package":
+            env.update(RELEASE_VERSION=version, RELEASE_SOURCE_SHA=commit)
+            env.pop("HA_SMOKE_TESTED", None)
+            subprocess.run([str(node), "scripts/prepare-release.mjs"], cwd=workspace, env=env, check=True)
+            names = ("flowio-home-assistant-cards.js", "release-metadata.json",
+                     "THIRD_PARTY_NOTICES.txt", "LICENSE", "package-lock.json", "RELEASE_NOTES.md")
+            if subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip() != commit or subprocess.check_output(["git", "status", "--porcelain", "--untracked-files=no"], cwd=ROOT, text=True).strip():
+                raise RuntimeError("Source changed during packaging")
+            with tempfile.TemporaryDirectory(dir=output) as temp:
+                staging = Path(temp) / "marketplace"
+                staging.mkdir()
+                for name in names:
+                    shutil.copy2(workspace / "dist" / name, staging / name)
+                (staging / "SHA256SUMS").write_text("".join(
+                    hashlib.sha256((staging / name).read_bytes()).hexdigest() + "  " + name + "\n"
+                    for name in names), encoding="utf-8")
+                if package.exists():
+                    shutil.rmtree(package)
+                staging.rename(package)
+            print(f"Marketplace package available in {package}", flush=True)
     elif mode == "check":
         run("run", "check")
     elif mode == "test":
