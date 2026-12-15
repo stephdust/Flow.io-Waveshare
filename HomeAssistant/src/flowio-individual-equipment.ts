@@ -1,6 +1,7 @@
 import {FlowioEquipmentCard,FlowioEquipmentCardEditor,normalizeEquipmentConfig} from './flowio-equipment-card';
-const equipment=[['filtration-pump','Pompe de filtration'],['heat-pump','Pompe à chaleur'],['robot','Robot'],['lighting','Éclairage'],['ph-pump','Pompe pH'],['filling','Remplissage']] as const;
-for(const [id,title] of equipment){
+import {normalizeConfig,idFor} from './model';
+const equipment=[['filtration-pump','Pompe de filtration','filtration'],['heat-pump','Pompe à chaleur','heater'],['robot','Robot','robot'],['lighting','Éclairage','lighting'],['ph-pump','Pompe pH','ph_pump'],['filling','Remplissage','filling']] as const;
+for(const [id,title,role] of equipment){
  const tag='flowio-'+id+'-card';
  const normalize=(input:unknown)=>{
   const config=normalizeEquipmentConfig(input,'custom:'+tag,title);
@@ -13,6 +14,7 @@ for(const [id,title] of equipment){
   static getStubConfig(){return normalize({});}
  }
  class Editor extends FlowioEquipmentCardEditor {
+  protected editorHelp(){const target=idFor(normalizeConfig({entity_prefix:this.config?.entity_prefix}),role);return `Entité Flow.io correspondant à cette carte : ${target}. Une autre entité compatible peut être sélectionnée. ${super.editorHelp()}`;}
   protected multipleEntities(){return false;}
   protected entityAllowed(id:string,_stem:string){return /^(switch|light|fan|input_boolean)\./.test(id);}
   protected normalizeConfig(input:unknown){return normalize(input);}
