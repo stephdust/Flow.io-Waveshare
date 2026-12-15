@@ -242,3 +242,9 @@ Contraintes : dépôt GitHub unique, version commune Flow.io/HA, aucun propriét
 - Ajout de 13 cartes complémentaires reprenant les sources graphiques historiques sous de nouveaux identifiants, plus deux variantes de sonde (compteur d’eau, énergie), soit 23 types au total. Les variantes utilisent une entité sélectionnée manuellement ; pas de calcul énergétique ou volumétrique ajouté.
 - Adaptation des types publics des stubs et événements éditeur ; anciennes entrées non importées directement. Les sources historiques restent présentes. Horaires = affichage du planning calculé, pas un nouvel éditeur de programmation.
 - Commit 05fd3fc7 ; compilation TypeScript, tests, CI et validation réelle des 15 ajouts restent à effectuer. Aucun firmware modifié.
+
+### Catalogue étendu — beta.14
+
+- 11 types supplémentaires : qualité eau, cuves, statistiques (grille de jauges historique) ; programmation, entrées/sorties, consignes, météo, maintenance, connectivité, mises à jour (grille native historique). Total prévu 34 types.
+- Sélection manuelle des entités existantes, domaines filtrés pour les tuiles. Sorties basculables sur icône ; autres commandes via dialogue natif HA. Aucun nouveau calcul, rappel, prévision ou service firmware créé ; fonctionnalités dépendantes des entités HA disponibles.
+- Commits 6ead1d35, 8bc0135b, 0980eb7a. Compilation et tests HA/CI non vérifiés. Firmware/main/dev inchangés.
