@@ -284,3 +284,5 @@ Décision validée : une seule carte collective Équipements avec deux représen
 - Intégration initiale des deux représentations : 5d6c663a et 428683d6. Réutilisation de FlowioPoolCard.control sans réécriture des commandes. Entités non canoniques accessibles en tuiles. Vérifier compilation, persistance du choix, stabilité de la configuration pendant les commandes, traitement actif et rendu avant suppression de Commandes équipements. Aucun test revendiqué.
 
 - CI 49609667979 : 140/140 tests unitaires Linux, compilation Linux/Windows en échec, Playwright non exécuté. TS2488 dans les defaults de la section modes supprimée ; branche morte retirée au commit b329c056. Guard générés OK. Nouvelle CI à contrôler avant toute suppression.
+
+- CI 49610015696 : compilation et tests unitaires OK Linux/Windows ; Playwright Linux 114 échecs / 21 réussites. Démo référençait la carte treatment-modes supprimée ; remplacée par Modes en présentation strategy, avec sélection des entités correspondant aux modes de la fixture. Migration des assertions éditeur et autres scénarios encore à réaliser ; nouvelle CI nécessaire.
