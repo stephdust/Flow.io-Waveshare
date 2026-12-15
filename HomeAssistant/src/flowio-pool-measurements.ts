@@ -11,13 +11,12 @@ const sections=[
  {id:'daily-timing',title:'Horaires et temps de marche',measurements:[],timing:[...DISPLAY_OPTIONS.timing],operations:['reset_filtration','reset_ph','reset_disinfection','timed_override']},
  {id:'telemetry',title:'Valeurs et télémétrie',measurements:[],calculated_values:[...DISPLAY_OPTIONS.calculated_values],device_metrics:[...DISPLAY_OPTIONS.device_metrics],values_telemetry:true}
  ,
- {id:'equipment-controls',title:'Commandes équipements',measurements:[],equipment:[...DISPLAY_OPTIONS.equipment]},
  {id:'diagnostics',title:'Diagnostic des entités',measurements:[],information:['diagnostics']},
  {id:'system-information',title:'Informations système',measurements:[],information:['treatment_type','alarm_active','alarm_count','network','system']}
 ] as const;
 for(const section of sections){
  const tag='flowio-'+section.id+'-card';
- const defaults=()=>({...Object.fromEntries(Object.keys(DISPLAY_OPTIONS).map(key=>[key,[]])),values_telemetry:false,measurements:[...section.measurements],...('injections' in section?{injections:[...section.injections],setpoints:[...section.setpoints]}:{}),...('tanks' in section?{tanks:[...section.tanks],operations:[...section.operations]}:{}),...('timing' in section?{timing:[...section.timing],operations:[...section.operations]}:{}),...('calculated_values' in section?{calculated_values:[...section.calculated_values],device_metrics:[...section.device_metrics],values_telemetry:true}:{}),...('equipment' in section?{equipment:[...section.equipment]}:{}),...('information' in section?{information:[...section.information]}:{})});
+ const defaults=()=>({...Object.fromEntries(Object.keys(DISPLAY_OPTIONS).map(key=>[key,[]])),values_telemetry:false,measurements:[...section.measurements],...('injections' in section?{injections:[...section.injections],setpoints:[...section.setpoints]}:{}),...('tanks' in section?{tanks:[...section.tanks],operations:[...section.operations]}:{}),...('timing' in section?{timing:[...section.timing],operations:[...section.operations]}:{}),...('calculated_values' in section?{calculated_values:[...section.calculated_values],device_metrics:[...section.device_metrics],values_telemetry:true}:{}),...('information' in section?{information:[...section.information]}:{})});
  const config=(input:unknown)=>{const raw=input as Partial<PoolConfig>;const d=defaults();const supplied=raw.display??{};return {...normalizeConfig({...raw,display:{...d,...Object.fromEntries(Object.keys(d).filter(key=>Array.isArray((d as Record<string,unknown>)[key])&&((d as unknown as Record<string,unknown[]>)[key]).length).map(key=>[key,Array.isArray((supplied as Record<string,unknown>)[key])?(supplied as Record<string,unknown[]>)[key].filter(value=>((d as unknown as Record<string,unknown[]>)[key]).includes(value)):(d as Record<string,unknown>)[key]]))}}),type:'custom:'+tag};};
  class Section extends FlowioPoolCard {
   static getConfigElement(){return document.createElement(tag+'-editor');}
@@ -25,7 +24,6 @@ for(const section of sections){
   setConfig(input:unknown){super.setConfig(config(input));}
   protected renderCard(c:PoolConfig,_h:Hass){
    const roles=c.display.measurements;
-   if(section.id==='equipment-controls')return html`<ha-card class=fio-card><div class=body>${this.error?html`<p class=warning role=alert>${this.error}</p>`:nothing}<section class=operations-pane><section class=equipment-pane>${this.heading('mdi:tune-variant','Équipements')}<div class=equipment-grid>${c.display.equipment.map(role=>this.control(role))}</div></section></section></div></ha-card>`;
 
    if(section.id==='system-information')return html`<ha-card class=fio-card><div class=body><flowio-header-status .hass=${_h} .prefix=${c.entity_prefix} .deviceSlot=${c.device_slot} .heading=${c.title} .information=${c.display.information}></flowio-header-status></div></ha-card>`;
    if(section.id==='diagnostics'){
