@@ -1,0 +1,59 @@
+# Inventaire de référence des cartes HA
+
+Référence originale : import 1ddc5b15854c62e94f3929cc327b58dc598bf00d.
+Ne clôturer aucune ligne sans contrôle du code, du catalogue, de l'éditeur et des tests navigateur. Ne supprimer aucun doublon avant transfert des fonctionnalités uniques. Répéter l'inventaire après chaque modification.
+
+## Cartes originales (16)
+| ID original | Destination / contrôle restant |
+|---|---|
+| header | État du bassin : conserver |
+| filtration | Comparer horaires et durée prévue avec daily-timing |
+| treatment | Comparer informations et commandes de traitement |
+| equipment | Mutualiser avec equipment-controls, préserver tuiles natives |
+| modes | Mutualiser avec treatment-modes |
+| probes | Conserver ensemble de sondes |
+| probe | Conserver sonde individuelle |
+| alarms | Comparer synthèse et badges système |
+| status | Comparer réseau, mémoire, fonctionnement avec system-information |
+| override | Comparer forçage et confirmation avec daily-timing |
+| graph | Conserver graphique |
+| pool | Décomposer toutes les fonctions, aucune inscription de la carte composite |
+| history | Conserver historique mesures |
+| state-history | Conserver historique équipements |
+| actuator | Préserver compteurs jour/semaine/mois/total et remise à zéro |
+| alarm-detail | Préserver détail et acquittement |
+
+## Sections extraites (10)
+water-quality (pH, ORP, injections, consignes), pressure, temperatures, chemical-tanks (volume, pourcentage, remplissage), daily-timing, telemetry, equipment-controls, treatment-modes, diagnostics, system-information.
+Toutes restent à valider fonctionnellement et visuellement.
+
+## Demandes supplémentaires
+- [ ] Filtration individuelle
+- [ ] PAC
+- [ ] Robot
+- [ ] Éclairage
+- [ ] Pompe pH
+- [ ] Pompe désinfectant
+- [ ] Électrolyseur
+- [ ] Remplissage
+- [ ] Compteur eau
+- [ ] Compteur énergie
+- [ ] Programmation modifiable
+- [ ] Entrées numériques
+- [ ] Sorties numériques
+- [ ] Consignes
+- [ ] Statistiques consommation
+- [ ] Météo
+- [ ] Maintenance
+- [ ] Connectivité (mutualiser avec système si équivalent)
+- [ ] Mises à jour
+
+## Critères de clôture
+- [ ] Comparer tous les imports originaux et actuels et les inscriptions effectives customElements/customCards.
+- [ ] Vérifier toutes les fonctionnalités du composite original, y compris actions firmware et sécurité.
+- [ ] Vérifier chaque demande supplémentaire et les capacités réelles des entités.
+- [ ] Aucun doublon fonctionnel inutile, aucun ancien type masqué.
+- [ ] Éditeurs visuels, choix des entités, titres, thèmes et dimensions.
+- [ ] Tests unitaires et Playwright Linux/Windows réussis, aucune assertion utile supprimée.
+- [ ] Validation visuelle HA réelle par utilisateur.
+- [ ] Refaire les contrôles jusqu'à absence d'écart.
