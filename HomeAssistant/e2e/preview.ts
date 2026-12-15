@@ -3,7 +3,7 @@ import { expect, type Page } from '@playwright/test';
 export async function preview(page: Page, freezeClock = false) {
   if (freezeClock) await page.clock.install({ time: new Date('2026-10-29T12:00:00.000Z') });
   await page.goto('/demo/');
-  await expect(page.locator('flowio-pool-card h2')).toHaveText('Piscine · Jardin');
+  await expect(page.locator('#demo-title')).toHaveText('Piscine · Jardin');
   await page.evaluate(() => {
     const w = window as any, d = w.demo;
     d.config.display.measurements = [...new Set([...d.config.display.measurements, 'air_temperature'])];
@@ -16,7 +16,7 @@ export async function preview(page: Page, freezeClock = false) {
       ['sensor.fio_data_146', '1110', 's']
     ]) d.hass.states[id] = { state, attributes: { unit_of_measurement: unit } };
     d.apply();
-    const pool = document.querySelector('flowio-pool-card')!, main = document.querySelector('main')!;
+    const pool = document.querySelector('#pool-sections')!, main = document.querySelector('main')!;
     main.style.maxWidth = '1400px';
     const grid = document.createElement('div');
     grid.style.cssText = 'display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,500px),1fr));gap:24px;align-items:start';
