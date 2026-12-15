@@ -15,3 +15,5 @@ import './flowio-state-history-card';
 import './flowio-actuator-card';
 import './flowio-alarm-detail-card';
 import './flowio-pool-measurements';
+
+import './flowio-individual-equipment';
