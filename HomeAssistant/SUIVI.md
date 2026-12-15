@@ -117,3 +117,9 @@ Mettre à jour ce fichier à chaque évolution significative : décisions, actio
 - Guard 49516655825 : SUCCESS.
 - macOS facultatif, non exécuté dans ce run.
 - Le paquet est validé en CI, mais aucune release GitHub ni installation Marketplace réelle n'a encore été effectuée.
+
+### Publication brouillon
+
+- Script `HomeAssistant/scripts/draft-release.py` : vérifie version, SHA source, fichiers suivis propres et sommes SHA-256 ; résout le dépôt via origin ; refuse les tags existants ; crée uniquement un brouillon non latest via gh.
+- Nécessite GitHub CLI authentifié avec droits de publication et un paquet CI du commit exact. Aucun brouillon créé par le connecteur (pas d'action release disponible).
+- Ne pas publier ce brouillon HA seul comme release commune : intégrer les assets firmware selon le processus de livraison validé, puis vérifier Marketplace. Script non testé en situation réelle.
