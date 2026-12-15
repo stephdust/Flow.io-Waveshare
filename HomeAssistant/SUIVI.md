@@ -156,3 +156,11 @@ Contraintes : dépôt GitHub unique, version commune Flow.io/HA, aucun propriét
 - SUCCESS utilisateur sur commit 97768221 : 11,378 s, 143/143 tests (26 fichiers), TypeScript OK, bundle 882,5 kb, esbuild 118 ms, Node 24.12.0/npm 11.6.2 et cache local réutilisés.
 - Paquet généré dans HomeAssistant/dist/marketplace.
 - Vérification indépendante des SHA256SUMS et validation release encore à faire. Ce commit de suivi change le SHA source : refaire package après pull avant release.
+
+### Validation Linux package + release
+
+- Contrôle indépendant SHA256SUMS : six fichiers OK, git status propre.
+- package SUCCESS 11,650 s, 143/143 tests, 26 fichiers, TypeScript OK.
+- release SUCCESS 5,992 s, brouillon GitHub créé (untagged-e0aec2db882d48a6eef4), version prévue v2026.12.15.
+- Vérifier les assets et le statut draft, puis définir l'intégration des assets firmware et l'installation Marketplace. Ne pas publier maintenant. Le brouillon correspond au commit de packaging antérieur à cette mise à jour documentaire ; ne pas relancer release pour le même brouillon.
+- Tests négatifs et validation des nouvelles cibles Windows/macOS encore à réaliser.
