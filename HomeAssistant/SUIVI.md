@@ -1,0 +1,69 @@
+# Suivi du chantier Home Assistant
+
+Branche : `feature/home-assistant-cards` — cible finale : `dev`, après validation utilisateur.
+Dernière mise à jour : 2026-12-15.
+
+## Décisions validées
+
+- Conserver les 16 cartes existantes, la licence MIT et les crédits d'origine.
+- Développement indépendant dans `HomeAssistant/` ; aucun changement firmware nécessaire.
+- Modules indépendants, répétables, utilisables seuls ou dans une carte composite.
+- Aucun équipement ni aucune entité obligatoire. Pas de dépendance directe à RS485, MQTT ou relais.
+- Variantes de traitement : chlore, électrolyseur, autres traitements ; ne pas afficher les équipements absents.
+- Configuration visuelle HA, sans YAML obligatoire ; sélection manuelle et détection automatique à terme.
+- Séparer modèle, éditeur et graphismes ; SVG provisoires, embellissement 3D ultérieur.
+- Ne jamais inventer une mesure ni assimiler un état inconnu à OFF ; Flow.io reste responsable des protections.
+
+## Compilation et validation
+
+| Action | État | Preuve / référence |
+|---|---|---|
+| Import du projet existant | Validé | 1ddc5b15 |
+| Node 24, PlatformIO, cache local hors NAS | Validé sur serveur Linux | 25c8d557, 9b6c2266 |
+| Compilation incrémentale | Validé | 9,52 s ; 140/140 tests ; bundle 876,3 Ko avant prototype |
+| Documentation compilation | Publié | 34ce4da1 |
+| CI Linux et Windows | Validé avant prototype | run 49500475798 |
+| CI macOS | En attente | relance du job 152398520125 ; annulations précédentes sans étape exécutée |
+| Audit npm développement | À traiter | audit précédent : 6 vulnérabilités ; production : 0 |
+| Mise à niveau Vitest/esbuild et lockfile | À faire | après référence CI multiplateforme ; pas de fix --force |
+
+## Prototype filtration
+
+Commits : 61174b4d, a30211c7, a3934756, ac46c575, a233379e.
+
+- [x] Modèle de configuration et mesures facultatives.
+- [x] SVG provisoire séparé du modèle ; animations et réduction des mouvements.
+- [x] Carte custom:flowio-anim-card et premier éditeur HA.
+- [x] Modules multiples, sélection manuelle, couleur et activation des animations.
+- [x] Trois tests unitaires ajoutés (143 attendus, non encore exécutés).
+- [ ] Compiler et vérifier les 143 tests.
+- [ ] Tester le rendu et l'éditeur dans HA réel.
+- [ ] Commande ON/OFF facultative, confirmation adaptée, retour d'état réel.
+- [ ] Détection automatique des entités et capacités, sans imposer de matériel.
+- [ ] Réorganisation, dimensions et disposition configurables.
+- [ ] Valider le module filtration avant généralisation.
+
+## Modules et livraison
+
+- [ ] PAC, robot, dosage pH, désinfection (pompe ou électrolyseur), éclairage, remplissage.
+- [ ] Sondes, énergie, alertes, modes ; instances multiples.
+- [ ] Graphismes 3D et cohérence visuelle Nextion Anim (reportés).
+- [ ] Intégration HACS et documentation utilisateur.
+- [ ] Tests de non-régression des cartes existantes et configurations variées.
+- [ ] Validation utilisateur avant fusion vers dev.
+
+## Commandes
+
+Depuis la racine :
+
+```sh
+git pull --ff-only
+pio run -e homeassistant
+pio run -e homeassistant -t audit
+```
+
+Ne pas recompiler Flow.io, RemoteDisplay ou Nextion pour les changements exclusivement HA.
+
+## Règles de suivi
+
+Mettre à jour ce fichier à chaque évolution significative : décisions, actions terminées, résultats de tests, blocages et références de commits. Distinguer code publié, compilation réussie et validation réelle. Réutiliser les analyses précédentes et limiter les recherches aux changements incrémentaux.
