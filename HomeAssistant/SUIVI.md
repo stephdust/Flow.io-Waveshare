@@ -78,3 +78,15 @@ Ne pas recompiler Flow.io, RemoteDisplay ou Nextion pour les changements exclusi
 ## Règles de suivi
 
 Mettre à jour ce fichier à chaque évolution significative : décisions, actions terminées, résultats de tests, blocages et références de commits. Distinguer code publié, compilation réussie et validation réelle. Réutiliser les analyses précédentes et limiter les recherches aux changements incrémentaux.
+
+## Portabilité du dépôt et publication
+
+- Un seul dépôt Flow.io, quel que soit son propriétaire ou son nom ; les forks doivent fonctionner sans modification du code.
+- Aucun propriétaire, nom de dépôt, branche de développement ou chemin machine codé en dur dans les scripts de compilation et publication.
+- GitHub Actions : utiliser github.repository, github.repository_owner, github.server_url, github.ref_name et github.workspace selon le besoin.
+- Chemins relatifs à la racine du projet ; Marketplace utilise le dépôt choisi par l'utilisateur ; OTA conserve les URL ConfigStore.
+- Conserver les crédits et liens historiques explicites.
+- [x] Version HA alignée sur firmware_version 2026.12.15 (package.json et lockfile).
+- [ ] Contrôle automatique de cohérence des versions.
+- [ ] Audit des références statiques dans les sources, scripts et workflows HA.
+- [ ] Validation de la distribution depuis un fork et de la sélection Marketplace avant publication.
