@@ -294,3 +294,5 @@ CI 49612551518 : compilation et tests unitaires OK Linux/Windows ; Playwright 57
 
 ### Désinfection — décision utilisateur
 Pompe désinfectant et électrolyseur mutuellement exclusifs : conserver la carte collective Équipements avec adaptation au traitement actif et deux représentations ; supprimer les deux cartes individuelles correspondantes, conserver les six autres. La sélection de l'une des deux entités canoniques dans la présentation commandes représente le rôle logique désinfection, dont la cible reste déterminée par le code original. Validation compilation et comportement restant à faire ; doublon Commandes équipements conservé jusqu'au transfert complet. Aucun changement des commandes originales.
+
+- Désinfection en tuiles natives : résolution de la cible selon le traitement actif, déduplication des deux entités canoniques, aucune tuile de désinfection si traitement inconnu ou désactivé. Les tuiles obsolètes sont démontées lors d'un changement de cible. Design natif et actions originales conservés. Compilation et tests de transition encore à vérifier.
