@@ -1,6 +1,6 @@
 import {html,nothing} from 'lit';
 import {FlowioPoolCard,FlowioPoolCardEditor} from './flowio-pool-card';
-import {normalizeConfig,DISPLAY_OPTIONS,configuredOperations,inlineOperations,firmwareOperation,expectedBindings,entityStatus,available,type PoolConfig,type Hass} from './model';
+import {normalizeConfig,DISPLAY_OPTIONS,configuredOperations,inlineOperations,firmwareOperation,expectedBindings,entityStatus,available,type DisplayGroup,type PoolConfig,type Hass} from './model';
 import {TIMING_ITEMS} from './timing-model';
 import {visibleModes} from './modes-model';
 const sections=[
@@ -47,6 +47,8 @@ for(const section of sections){
   }
  }
  class Editor extends FlowioPoolCardEditor {
+  protected displayGroups():DisplayGroup[]{const d=defaults() as Record<string,unknown>;return (Object.keys(DISPLAY_OPTIONS) as DisplayGroup[]).filter(key=>Array.isArray(d[key])&&(d[key] as unknown[]).length>0);}
+  protected displayChoices(name:DisplayGroup):readonly string[]{return (defaults() as Record<string,unknown>)[name] as string[];}
   setConfig(input:unknown){super.setConfig(config(input));}
   dispatchEvent(event:Event){if(event.type==='config-changed'&&event instanceof CustomEvent&&event.detail?.config)return super.dispatchEvent(new CustomEvent(event.type,{detail:{config:config(event.detail.config)},bubbles:true,composed:true}));return super.dispatchEvent(event);}
  }
