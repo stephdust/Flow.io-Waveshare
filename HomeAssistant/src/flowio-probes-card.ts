@@ -233,10 +233,5 @@ class FlowioProbesCardEditor extends LitElement {
   `;
 }
 
-if (!customElements.get('flowio-probes-card')) customElements.define('flowio-probes-card', FlowioProbesCard);
-if (!customElements.get('flowio-probes-card-editor')) customElements.define('flowio-probes-card-editor', FlowioProbesCardEditor);
-const registry = window as Window & { customCards?: Array<Record<string, unknown>> };
-registry.customCards ??= [];
-if (!registry.customCards.some(card => card.type === 'flowio-probes-card')) {
-  registry.customCards.push({ type: 'flowio-probes-card', name: 'Flow.io Sondes', description: 'Sondes dynamiques avec barres ou jauges et couleurs personnalisables.', preview: true });
-}
+customElements.define('flowio-probes-collective-view', FlowioProbesCard);
+customElements.define('flowio-probes-collective-editor', FlowioProbesCardEditor);
