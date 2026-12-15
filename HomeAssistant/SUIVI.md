@@ -218,3 +218,9 @@ Contraintes : dépôt GitHub unique, version commune Flow.io/HA, aucun propriét
 - Pilotage éclairage beta.4 validé par utilisateur.
 - Quatre cartes individuelles enregistrées (filtration, chauffage, robot, éclairage), moteur et éditeur partagés avec Flow.io Anim. Mise en page compacte Sections, dessin cliquable avec pilotage opt-in, sinon informations HA. Boutons Marche/Arrêt supprimés. SVG provisoires conservés.
 - Reprise complète des composants natifs et du design historique, forçage, autres équipements et tests téléphone/grand écran restent à réaliser. Compilation non vérifiée.
+
+### Extension complète des équipements
+
+- Présentation compacte inspirée des tuiles historiques (ebccd5a9).
+- Ajout des cartes dosage pH, dosage désinfectant, électrolyseur et remplissage, soit huit types indépendants et carte globale. SVG provisoires, découverte canonique, pilotage opt-in, mesures facultatives. Cuves et compteur non déduits automatiquement (affectations variables).
+- Test de découverte ajouté. Compilation, validation réelle, filtrage selon traitement actif, forçage et reprise complète des composants natifs restent à réaliser.
