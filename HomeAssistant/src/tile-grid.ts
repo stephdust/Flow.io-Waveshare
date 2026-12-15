@@ -45,15 +45,8 @@ export function normalizeTileGridConfig(input: unknown, type: string, defaultTit
   };
 }
 
-export type NativeCard = HTMLElement & { hass?: Hass; setConfig: (config: Record<string, unknown>) => void };
+type NativeCard = HTMLElement & { hass?: Hass; setConfig: (config: Record<string, unknown>) => void };
 type CardHelpers = { createCardElement: (config: Record<string, unknown>) => NativeCard };
-
-export async function createNativeTile(config: Record<string, unknown>): Promise<NativeCard> {
-  const load = (window as Window & { loadCardHelpers?: () => Promise<CardHelpers> }).loadCardHelpers;
-  if (!load) throw new Error('Helpers Home Assistant indisponibles');
-  const helpers = await load();
-  return helpers.createCardElement({type:'tile', ...config});
-}
 
 if (typeof CSS !== 'undefined' && typeof CSS.registerProperty === 'function') {
   try {
@@ -78,9 +71,6 @@ export abstract class FlowioTileGridCard extends LitElement {
 
   protected abstract normalizeConfig(input: unknown): TileGridConfig;
 
-  protected tileOptions(_entity: string): Record<string, unknown> { return {}; }
-  protected tileExtra(): unknown { return nothing; }
-  protected tileConfigKey(): unknown { return null; }
   protected tileForcedLabel(_entity: string): string | undefined { return undefined; }
 
   setConfig(input: unknown) {
@@ -136,7 +126,7 @@ export abstract class FlowioTileGridCard extends LitElement {
   private async syncTiles() {
     const config = this.config;
     if (!config) return;
-    const key = JSON.stringify({ columns: config.columns, entities: config.entities, name_prefix: config.name_prefix, extra: this.tileConfigKey() });
+    const key = JSON.stringify({ columns: config.columns, entities: config.entities, name_prefix: config.name_prefix });
     if (key === this.key && this.synced) { this.mount(); return; }
     if (this.loading) return;
     this.loading = true;
@@ -154,7 +144,7 @@ export abstract class FlowioTileGridCard extends LitElement {
         const tileConfig: Record<string, unknown> = { type: 'tile', entity, hide_state: false, icon_tap_action: { action: 'toggle' }, tap_action: { action: 'more-info' } };
         const stripped = displayName(raw, prefix);
         if (stripped !== raw) tileConfig.name = stripped;
-        const card = helpers.createCardElement({...tileConfig, ...this.tileOptions(entity)});
+        const card = helpers.createCardElement(tileConfig);
         card.hass = this.hass;
         return card;
       });
@@ -166,8 +156,7 @@ export abstract class FlowioTileGridCard extends LitElement {
       console.error('[flowio] Tuiles natives Home Assistant indisponibles', error);
       if (token === this.generation) { this.synced = false; this.error = 'Tuiles Home Assistant indisponibles. Recharger le tableau de bord.'; }
     } finally {
-      this.loading = false;
-      if (token !== this.generation && this.isConnected) void this.syncTiles();
+      if (token === this.generation) this.loading = false;
     }
   }
 
@@ -179,7 +168,6 @@ export abstract class FlowioTileGridCard extends LitElement {
       ${this.error ? html`<p class=error role=alert>${this.error}</p>` : nothing}
       ${!config.entities.length ? html`<p class=message>Choisir les entités dans l’éditeur.</p>` : nothing}
       <div class=grid style=${`--columns:${config.columns}`}></div>
-      ${this.tileExtra()}
     </div></ha-card>`;
   }
 
@@ -237,12 +225,10 @@ export abstract class FlowioTileGridEditor extends LitElement {
     }
   }
 
-  protected entityAllowed(id: string, stem: string): boolean { return id.startsWith(`switch.${stem}`); }
-
   private options(): { value: string; label: string }[] {
     if (!this.hass) return [];
     const stem = this.config?.entity_prefix ? `${this.config.entity_prefix}_` : '';
-    const ids = Object.keys(this.hass.states).filter(id => this.entityAllowed(id, stem)).sort();
+    const ids = Object.keys(this.hass.states).filter(id => id.startsWith(`switch.${stem}`)).sort();
     const prefix = this.config?.name_prefix || commonEntityPrefix(ids, this.hass.states);
     return ids.map(id => ({ value: id, label: `${displayName(entityName(id, this.hass!.states[id]), prefix)} · ${id}` }));
   }
@@ -260,7 +246,7 @@ export abstract class FlowioTileGridEditor extends LitElement {
     const prefix = this.config.name_prefix || commonEntityPrefix(this.config.entities, this.hass.states);
     const items = orderItems(this.config.entities, this.hass.states, prefix);
     const computeLabel = (field: { name: string }) => labels[field.name] ?? field.name;
-    return html`<p>Tuiles standard Home Assistant : cliquer sur une tuile pour accéder à ses informations ou commandes disponibles.</p>${this.error ? html`<p role=alert>${this.error}</p>` : nothing}<ha-form .hass=${this.hass} .data=${this.config} .schema=${schema} .computeLabel=${computeLabel} @value-changed=${this.changed}></ha-form><flowio-order-list .items=${items} @order-changed=${(event: CustomEvent) => this.reorder(event.detail.order)}></flowio-order-list><ha-form .hass=${this.hass} .data=${this.config} .schema=${entitySchema} .computeLabel=${computeLabel} @value-changed=${this.changed}></ha-form>`;
+    return html`<p>Tuiles standard Home Assistant : cliquer sur l’icône bascule l’entité, cliquer ailleurs ouvre l’entité.</p>${this.error ? html`<p role=alert>${this.error}</p>` : nothing}<ha-form .hass=${this.hass} .data=${this.config} .schema=${schema} .computeLabel=${computeLabel} @value-changed=${this.changed}></ha-form><flowio-order-list .items=${items} @order-changed=${(event: CustomEvent) => this.reorder(event.detail.order)}></flowio-order-list><ha-form .hass=${this.hass} .data=${this.config} .schema=${entitySchema} .computeLabel=${computeLabel} @value-changed=${this.changed}></ha-form>`;
   }
 
   static styles = css`:host{display:block}p{color:var(--secondary-text-color);line-height:1.5}p[role=alert]{color:var(--error-color)}`;
