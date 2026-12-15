@@ -21,6 +21,7 @@ for name, mode, title in (
     ("test", "test", "Test Home Assistant cards"),
     ("audit", "audit", "Audit Home Assistant npm dependencies"),
     ("package", "package", "Prepare Home Assistant Marketplace package"),
+    ("beta", "beta", "Create GitHub beta draft (no publication)"),
     ("release", "release", "Create GitHub draft release (no publication)"),
 ):
     env.AddCustomTarget(
