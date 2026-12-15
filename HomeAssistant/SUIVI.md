@@ -150,3 +150,9 @@ Contraintes : dépôt GitHub unique, version commune Flow.io/HA, aucun propriét
 - package : tests/build local, préparation via prepare-release.mjs, SHA256SUMS, sortie dist/marketplace ; refuse les modifications suivies et changements de commit pendant le build.
 - release : réutilise le paquet local, vérifie le commit/version/checksums et appelle gh via draft-release.py ; brouillon uniquement.
 - Documentation README actualisée. Validation locale package, tests négatifs, validation Windows/macOS et création effective du brouillon restent à faire. Ne pas lancer release avant validation package.
+
+### Validation locale PlatformIO package (Linux)
+
+- SUCCESS utilisateur sur commit 97768221 : 11,378 s, 143/143 tests (26 fichiers), TypeScript OK, bundle 882,5 kb, esbuild 118 ms, Node 24.12.0/npm 11.6.2 et cache local réutilisés.
+- Paquet généré dans HomeAssistant/dist/marketplace.
+- Vérification indépendante des SHA256SUMS et validation release encore à faire. Ce commit de suivi change le SHA source : refaire package après pull avant release.
