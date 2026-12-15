@@ -1,3 +1,4 @@
+import {normalizeConfig,idFor,type Role} from './model';
 import { FlowioTileGridCard, FlowioTileGridEditor, normalizeTileGridConfig, type TileGridConfig } from './tile-grid';
 import { equipmentForced, forcedLabel } from './override-model';
 
@@ -7,6 +8,12 @@ export function normalizeEquipmentConfig(input: unknown): TileGridConfig {
 
 export class FlowioEquipmentCard extends FlowioTileGridCard {
   protected normalizeConfig(input: unknown): TileGridConfig { return normalizeEquipmentConfig(input); }
+  protected tileIconAction(entity:string):string {
+    const prefix=this.config?.entity_prefix??'';
+    const pool=normalizeConfig({entity_prefix:prefix});
+    const roles:Role[]=['filtration','ph_pump','disinfection_pump','electrolyzer','filling'];
+    return roles.some(role=>idFor(pool,role)===entity)?'more-info':'toggle';
+  }
   protected tileForcedLabel(entity: string): string | undefined {
     return equipmentForced(this.hass, entity) ? forcedLabel(this.hass) : undefined;
   }
