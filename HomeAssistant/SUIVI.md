@@ -199,3 +199,9 @@ Contraintes : dépôt GitHub unique, version commune Flow.io/HA, aucun propriét
 - Test unitaire ajouté ; compilation et fonctionnement réel du sélecteur/découverte à valider. Aucun firmware modifié. Ne pas écraser la release publique existante ; prochaine livraison nécessite stratégie de version commune.
 
 - Validation Linux de la découverte (1fe56715) : 144/144 tests, 26 fichiers, TypeScript OK, bundle 883,3 Kio, esbuild 121 ms, package SUCCESS 11,541 s. Prochaine étape : pré-release beta.2 et validation Marketplace du sélecteur et de la découverte.
+
+### Extension des modules animés
+
+- Marketplace beta.2 installée ; découverte des deux installations et sélection manuelle confirmées. Animation filtration fonctionnelle mais intermittence signalée (texte En marche alors que filtration arrêtée), cause non isolée ; comparer état HA lors de récidive.
+- Cases à cocher de découverte et suppression des libellés doublés (d0fe81f9), non encore validées en HA.
+- Modules chauffage, robot, éclairage indépendants : découverte par conventions existantes, état HA, SVG provisoires, température eau optionnelle pour chauffage, ajout manuel. Test supplémentaire ajouté. Compilation et validation HA à effectuer. Aucun pilotage ajouté, main/dev inchangées.
