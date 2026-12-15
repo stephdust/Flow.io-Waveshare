@@ -51,7 +51,7 @@ class FlowioStatusCard extends LitElement {
           <span class=label>${binding.label}</span>
           <strong class=value>${statusValue(binding.item, state)}</strong>
         </button>`;
-      })}</div>
+      })}${(config.extra_entities??[]).filter(id=>!bindings.some(b=>b.id===id)).map(id=>{const state=hass.states[id];return html`<button type=button class=row ?disabled=${!state} @click=${()=>this.more(id)}><span class=icon-plate><ha-icon .icon=${'mdi:lan-connect'}></ha-icon></span><span class=label>${state?.attributes.friendly_name??id}</span><strong class=value>${state?.state??'Entité absente'}</strong></button>`;})}</div>
     </div></ha-card>`;
   }
 
@@ -95,9 +95,10 @@ class FlowioStatusCardEditor extends LitElement {
     const schema = [
       { name: 'title', selector: { text: {} } },
       { name: 'entity_prefix', selector: { text: {} } },
+      {name:'extra_entities',selector:{entity:{multiple:true,filter:[{domain:['sensor','binary_sensor','device_tracker']}]}}},
       { name: 'items', selector: { select: { multiple: true, mode: 'list', options: STATUS_ITEMS.map(item => ({ value: item, label: statusLabel(item) })) } } }
     ];
-    const labels: Record<string, string> = { title: 'Titre', entity_prefix: 'Préfixe firmware', items: 'Informations affichées' };
+    const labels: Record<string, string> = { title: 'Titre', entity_prefix: 'Préfixe firmware', items: 'Informations affichées',extra_entities:'Entités de connectivité supplémentaires' };
     return html`${this.error ? html`<p role=alert>${this.error}</p>` : nothing}<ha-form .hass=${this.hass} .data=${this.config} .schema=${schema} .computeLabel=${(field: { name: string }) => labels[field.name] ?? field.name} @value-changed=${this.changed}></ha-form>`;
   }
 
