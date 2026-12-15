@@ -56,7 +56,7 @@ render(){
  const groups=this.displayGroups();
  const labelOption=(v:string)=>v==='disinfection_type'?'Commande · type de désinfection':v==='treatment_type'?'Badge · traitement annoncé':modeLabel(v)??injectionLabel(v)??((TIMING_ITEMS as readonly string[]).includes(v)?TIMING_LABELS[v as typeof TIMING_ITEMS[number]]:v in OPERATION_DEFINITIONS?OPERATION_DEFINITIONS[v as Operation].label:v in DEVICE_METRIC_DEFINITIONS?DEVICE_METRIC_DEFINITIONS[v as DeviceMetric].label:(CALCULATED_VALUES as readonly string[]).includes(v)?`Valeur calculée ${v.toUpperCase()}`:v==='diagnostics'?'Diagnostic des entités':v==='network'?'Réseau':v==='system'?'État système':roleLabel(v as Role));
  const displaySelector=(name:DisplayGroup)=>({name,selector:{select:{multiple:true,mode:'list',options:this.displayChoices(name).map(value=>({value,label:labelOption(value)}))}}});
- const telemetryGroups=groups.filter(name=>name==='calculated_values'||name==='device_metrics');
+ const telemetryGroups:DisplayGroup[]=groups.filter(name=>name==='calculated_values'||name==='device_metrics');
  const displaySchema=[
   ...(telemetryGroups.length?[{name:'values_telemetry',selector:{boolean:{}}}]:[]),
   ...telemetryGroups.map(displaySelector),
