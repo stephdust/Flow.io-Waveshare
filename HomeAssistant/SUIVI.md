@@ -164,3 +164,11 @@ Contraintes : dépôt GitHub unique, version commune Flow.io/HA, aucun propriét
 - release SUCCESS 5,992 s, brouillon GitHub créé (untagged-e0aec2db882d48a6eef4), version prévue v2026.12.15.
 - Vérifier les assets et le statut draft, puis définir l'intégration des assets firmware et l'installation Marketplace. Ne pas publier maintenant. Le brouillon correspond au commit de packaging antérieur à cette mise à jour documentaire ; ne pas relancer release pour le même brouillon.
 - Tests négatifs et validation des nouvelles cibles Windows/macOS encore à réaliser.
+
+### Simplification distribution HA / installation locale
+
+- Décision : OTA firmware conserve binary/ et ses manifests ; GitHub Releases sert à Marketplace, sans duplication obligatoire des binaires firmware.
+- package produit désormais HomeAssistant/binary/<version>/ (sept fichiers) ; release utilise exactement ce paquet. dist/ reste le répertoire de compilation. Aucun nouvel environnement PlatformIO.
+- binary/ ignoré par défaut et exclu du cache source ; snapshots validés peuvent être force-ajoutés volontairement. Le packaging refuse d'écraser une version suivie par Git.
+- README : installation locale via /config/www/flowio/ et ressource module /local/flowio/flowio-home-assistant-cards.js.
+- Le brouillon existant reste inchangé. Nouvelle destination et installation locale à valider ; ne pas relancer release sur le brouillon existant.
