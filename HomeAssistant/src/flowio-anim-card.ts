@@ -1,6 +1,7 @@
 import { LitElement, html, css, nothing } from 'lit';
 import type { Hass } from './model';
-import { normalizeAnimated, discoverFiltration, moduleState, measurement, type AnimatedConfig, type ModuleConfig } from './animated/core/model';
+import { normalizeAnimated, discoverEquipment, MODULE_TITLES, moduleState, measurement, type AnimatedConfig, type ModuleConfig } from './animated/core/model';
+import { equipmentGraphic } from './animated/graphics/equipment';
 import { filtrationGraphic } from './animated/graphics/filtration';
 
 class FlowioAnimCard extends LitElement {
@@ -8,21 +9,21 @@ class FlowioAnimCard extends LitElement {
   declare hass?: Hass;
   private config?: AnimatedConfig;
   static getConfigElement(){return document.createElement('flowio-anim-card-editor');}
-  static getStubConfig(hass?:Hass){const modules=discoverFiltration(hass);return normalizeAnimated(modules.length?{modules}:{});}
+  static getStubConfig(hass?:Hass){const modules=discoverEquipment(hass).filter(m=>m.kind==='filtration');return normalizeAnimated(modules.length?{modules}:{});}
   setConfig(input:unknown){this.config=normalizeAnimated(input);}
   getCardSize(){return 3;}
   private module(m:ModuleConfig){
     const state=moduleState(this.hass,m.state_entity);
     return html`<section><header><strong>${m.title}</strong><span>${state==='on'?'En marche':state==='off'?'Arrêtée':'État indisponible'}</span></header>
-      <div class=${m.animate?'graphic':'graphic still'}>${filtrationGraphic(state==='on',m.color)}</div>
-      <div class="metrics">${([['Vitesse',m.rpm_entity],['Débit',m.flow_entity],['Pression',m.pressure_entity]] as const).filter(([,id])=>id).map(([label,id])=>html`<button @click=${()=>this.dispatchEvent(new CustomEvent('hass-more-info',{detail:{entityId:id},bubbles:true,composed:true}))}><small>${label}</small><strong>${measurement(this.hass,id)}</strong></button>`)}</div></section>`;
+      <div class=${m.animate?'graphic':'graphic still'}>${m.kind==='filtration'?filtrationGraphic(state==='on',m.color):equipmentGraphic(m.kind,state==='on',m.color)}</div>
+      <div class="metrics">${([['Vitesse',m.rpm_entity],['Débit',m.flow_entity],['Pression',m.pressure_entity],['Température',m.temperature_entity]] as const).filter(([,id])=>id).map(([label,id])=>html`<button @click=${()=>this.dispatchEvent(new CustomEvent('hass-more-info',{detail:{entityId:id},bubbles:true,composed:true}))}><small>${label}</small><strong>${measurement(this.hass,id)}</strong></button>`)}</div></section>`;
   }
   render(){return this.config?html`<ha-card><div class="body">${this.config.title?html`<h3>${this.config.title}</h3>`:nothing}<div class="modules">${this.config.modules.map(m=>this.module(m))}</div></div></ha-card>`:nothing;}
   static styles=css`
     .body{padding:16px}.modules{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:12px}
     section{min-width:0;border:1px solid var(--divider-color);border-radius:12px;padding:12px}header{display:flex;justify-content:space-between;gap:8px}header span{color:var(--secondary-text-color);font-size:.85em}
     svg{width:100%;display:block}.rotor{transform-origin:125px 120px}.rotor.moving{animation:spin 1.6s linear infinite}.water.moving{stroke-dasharray:12 5;animation:water .7s linear infinite}
-    @keyframes spin{to{transform:rotate(360deg)}}@keyframes water{to{stroke-dashoffset:-17}}
+    .fan{transform-origin:137px 92px}.fan.moving{animation:spin 1.4s linear infinite}.robot.moving{animation:travel 2s ease-in-out infinite alternate}.glow.moving{animation:shine 2s ease-in-out infinite alternate}@keyframes travel{to{transform:translateX(24px)}}@keyframes shine{to{opacity:.6}}@keyframes spin{to{transform:rotate(360deg)}}@keyframes water{to{stroke-dashoffset:-17}}
     .still .moving{animation:none}@media(prefers-reduced-motion:reduce){.moving{animation:none!important}}
     .metrics{display:flex;flex-wrap:wrap;gap:8px}.metrics button{flex:1;min-width:70px;border:0;border-radius:8px;background:var(--secondary-background-color);color:var(--primary-text-color);padding:8px;cursor:pointer}.metrics small,.metrics strong{display:block}
   `;
@@ -34,14 +35,14 @@ class FlowioAnimEditor extends LitElement {
   setConfig(input:unknown){this.config=normalizeAnimated(input);}
   private commit(patch:Partial<AnimatedConfig>){this.config=normalizeAnimated({...this.config,...patch});this.dispatchEvent(new CustomEvent('config-changed',{detail:{config:this.config},bubbles:true,composed:true}));}
   private patch(i:number,patch:Partial<ModuleConfig>){this.commit({modules:this.config!.modules.map((m,n)=>n===i?{...m,...patch}:m)});}
-  render(){if(!this.config)return nothing;return html`<div class="discovery"><strong>Installations Flow.io</strong>${discoverFiltration(this.hass).map(found=>html`<label><input type="checkbox" .checked=${this.config!.modules.some(m=>m.state_entity===found.state_entity)} @change=${(e:Event)=>{const checked=(e.target as HTMLInputElement).checked;const modules=[...this.config!.modules];if(!checked){this.commit({modules:modules.filter(m=>m.state_entity!==found.state_entity)});return;}if(modules.some(m=>m.state_entity===found.state_entity))return;const blank=modules.findIndex(m=>!m.state_entity&&!m.rpm_entity&&!m.flow_entity&&!m.pressure_entity);if(blank>=0)modules[blank]={...modules[blank],state_entity:found.state_entity,pressure_entity:found.pressure_entity};else modules.push(found);this.commit({modules});}}>${found.title}</label>`)}</div><label>Titre <input .value=${this.config.title} @change=${(e:Event)=>this.commit({title:(e.target as HTMLInputElement).value})}></label>
-    ${this.config.modules.map((m,i)=>html`<fieldset><legend>Filtration ${i+1}</legend>
+  render(){if(!this.config)return nothing;return html`<div class="discovery"><strong>Équipements Flow.io</strong>${discoverEquipment(this.hass).map(found=>html`<label><input type="checkbox" .checked=${this.config!.modules.some(m=>m.state_entity===found.state_entity)} @change=${(e:Event)=>{const checked=(e.target as HTMLInputElement).checked;const modules=[...this.config!.modules];if(!checked){this.commit({modules:modules.filter(m=>m.state_entity!==found.state_entity)});return;}if(modules.some(m=>m.state_entity===found.state_entity))return;const blank=modules.findIndex(m=>!m.state_entity&&!m.rpm_entity&&!m.flow_entity&&!m.pressure_entity&&!m.temperature_entity&&m.kind===found.kind);if(blank>=0)modules[blank]={...modules[blank],state_entity:found.state_entity,pressure_entity:found.pressure_entity,temperature_entity:found.temperature_entity};else modules.push(found);this.commit({modules});}}>${found.title}</label>`)}</div><label>Titre <input .value=${this.config.title} @change=${(e:Event)=>this.commit({title:(e.target as HTMLInputElement).value})}></label>
+    ${this.config.modules.map((m,i)=>html`<fieldset><legend>${MODULE_TITLES[m.kind]} ${i+1}</legend>
       <label>Nom <input .value=${m.title} @change=${(e:Event)=>this.patch(i,{title:(e.target as HTMLInputElement).value})}></label>
-      ${([['État','state_entity'],['Vitesse','rpm_entity'],['Débit','flow_entity'],['Pression','pressure_entity']] as const).map(([label,key])=>html`<label><ha-entity-picker .hass=${this.hass} .value=${m[key]} .label=${label} .allowCustomEntity=${true} @value-changed=${(e:CustomEvent)=>this.patch(i,{[key]:e.detail.value??''})}></ha-entity-picker></label>`)}
+      ${([['État','state_entity'],['Vitesse','rpm_entity'],['Débit','flow_entity'],['Pression','pressure_entity'],['Température','temperature_entity']] as const).filter(([,key])=>key==='state_entity'||(m.kind==='filtration'&&key!=='temperature_entity')||(m.kind==='heater'&&key==='temperature_entity')).map(([label,key])=>html`<label><ha-entity-picker .hass=${this.hass} .value=${m[key]} .label=${label} .allowCustomEntity=${true} @value-changed=${(e:CustomEvent)=>this.patch(i,{[key]:e.detail.value??''})}></ha-entity-picker></label>`)}
       <label>Couleur <input type="color" .value=${m.color} @change=${(e:Event)=>this.patch(i,{color:(e.target as HTMLInputElement).value})}></label>
       <label><input type="checkbox" .checked=${m.animate} @change=${(e:Event)=>this.patch(i,{animate:(e.target as HTMLInputElement).checked})}>Animations</label>
       <button @click=${()=>this.commit({modules:this.config!.modules.filter((_,n)=>n!==i)})}>Supprimer</button></fieldset>`)}
-    <button @click=${()=>this.commit({modules:[...this.config!.modules,...normalizeAnimated({}).modules]})}>Ajouter une filtration</button>`;}
+    ${(Object.keys(MODULE_TITLES) as ModuleConfig["kind"][]).map(kind=>html`<button @click=${()=>this.commit({modules:[...this.config!.modules,...normalizeAnimated({modules:[{kind}]}).modules]})}>Ajouter ${MODULE_TITLES[kind]}</button>`)}`;}
   static styles=css`label{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:8px 0}select,input{max-width:100%;color:var(--primary-text-color);background:var(--card-background-color)}ha-entity-picker{display:block;width:100%}.discovery{display:flex;flex-direction:column;gap:4px}.discovery label{margin:2px 0}fieldset{margin:12px 0;border:1px solid var(--divider-color);min-width:0}button{padding:8px}`;
 }
 customElements.define('flowio-anim-card',FlowioAnimCard);
