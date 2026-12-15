@@ -143,3 +143,10 @@ Cibles existantes :
 Contraintes : dépôt GitHub unique, version commune Flow.io/HA, aucun propriétaire/dépôt/branche codé en dur, aucune recompilation firmware pour une modification HA seule, aucune publication définitive automatique, aucun écrasement des releases/tags existants. Préserver les assets OTA et intégrer les assets de la release commune selon le processus validé. Le script draft-release.py est un composant interne à intégrer, pas une procédure utilisateur autonome.
 
 État : gh 2.88.1 authentifié sur le serveur de développement, dépôt origin sans release ni tag distant selon la vérification utilisateur. Les cibles package/release ne sont pas encore implémentées ; aucun brouillon créé.
+
+### Implémentation des cibles PlatformIO package/release
+
+- Cibles ajoutées : commits 9673763e et 52bc4227.
+- package : tests/build local, préparation via prepare-release.mjs, SHA256SUMS, sortie dist/marketplace ; refuse les modifications suivies et changements de commit pendant le build.
+- release : réutilise le paquet local, vérifie le commit/version/checksums et appelle gh via draft-release.py ; brouillon uniquement.
+- Documentation README actualisée. Validation locale package, tests négatifs, validation Windows/macOS et création effective du brouillon restent à faire. Ne pas lancer release avant validation package.
