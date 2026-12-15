@@ -78,6 +78,9 @@ export abstract class FlowioTileGridCard extends LitElement {
 
   protected abstract normalizeConfig(input: unknown): TileGridConfig;
 
+  protected tileOptions(_entity: string): Record<string, unknown> { return {}; }
+  protected tileExtra(): unknown { return nothing; }
+  protected tileConfigKey(): unknown { return null; }
   protected tileForcedLabel(_entity: string): string | undefined { return undefined; }
 
   setConfig(input: unknown) {
@@ -133,7 +136,7 @@ export abstract class FlowioTileGridCard extends LitElement {
   private async syncTiles() {
     const config = this.config;
     if (!config) return;
-    const key = JSON.stringify({ columns: config.columns, entities: config.entities, name_prefix: config.name_prefix });
+    const key = JSON.stringify({ columns: config.columns, entities: config.entities, name_prefix: config.name_prefix, extra: this.tileConfigKey() });
     if (key === this.key && this.synced) { this.mount(); return; }
     if (this.loading) return;
     this.loading = true;
@@ -151,7 +154,7 @@ export abstract class FlowioTileGridCard extends LitElement {
         const tileConfig: Record<string, unknown> = { type: 'tile', entity, hide_state: false, icon_tap_action: { action: 'toggle' }, tap_action: { action: 'more-info' } };
         const stripped = displayName(raw, prefix);
         if (stripped !== raw) tileConfig.name = stripped;
-        const card = helpers.createCardElement(tileConfig);
+        const card = helpers.createCardElement({...tileConfig, ...this.tileOptions(entity)});
         card.hass = this.hass;
         return card;
       });
@@ -163,7 +166,8 @@ export abstract class FlowioTileGridCard extends LitElement {
       console.error('[flowio] Tuiles natives Home Assistant indisponibles', error);
       if (token === this.generation) { this.synced = false; this.error = 'Tuiles Home Assistant indisponibles. Recharger le tableau de bord.'; }
     } finally {
-      if (token === this.generation) this.loading = false;
+      this.loading = false;
+      if (token !== this.generation && this.isConnected) void this.syncTiles();
     }
   }
 
@@ -175,6 +179,7 @@ export abstract class FlowioTileGridCard extends LitElement {
       ${this.error ? html`<p class=error role=alert>${this.error}</p>` : nothing}
       ${!config.entities.length ? html`<p class=message>Choisir les entités dans l’éditeur.</p>` : nothing}
       <div class=grid style=${`--columns:${config.columns}`}></div>
+      ${this.tileExtra()}
     </div></ha-card>`;
   }
 
