@@ -35,8 +35,8 @@ Commits : 61174b4d, a30211c7, a3934756, ac46c575, a233379e.
 - [x] SVG provisoire séparé du modèle ; animations et réduction des mouvements.
 - [x] Carte custom:flowio-anim-card et premier éditeur HA.
 - [x] Modules multiples, sélection manuelle, couleur et activation des animations.
-- [x] Trois tests unitaires ajoutés (143 attendus, non encore exécutés).
-- [ ] Compiler et vérifier les 143 tests.
+- [x] Trois tests unitaires ajoutés et réussis.
+- [x] Compilation locale validée par l'utilisateur : 143/143 tests, 26 fichiers, TypeScript OK, esbuild 120 ms, total 9,81 s, bundle 882,5 Ko (+6,2 Ko).
 - [ ] Tester le rendu et l'éditeur dans HA réel.
 - [ ] Commande ON/OFF facultative, confirmation adaptée, retour d'état réel.
 - [ ] Détection automatique des entités et capacités, sans imposer de matériel.
