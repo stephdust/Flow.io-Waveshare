@@ -45,8 +45,15 @@ export function normalizeTileGridConfig(input: unknown, type: string, defaultTit
   };
 }
 
-type NativeCard = HTMLElement & { hass?: Hass; setConfig: (config: Record<string, unknown>) => void };
+export type NativeCard = HTMLElement & { hass?: Hass; setConfig: (config: Record<string, unknown>) => void };
 type CardHelpers = { createCardElement: (config: Record<string, unknown>) => NativeCard };
+
+export async function createNativeTile(config: Record<string, unknown>): Promise<NativeCard> {
+  const load = (window as Window & { loadCardHelpers?: () => Promise<CardHelpers> }).loadCardHelpers;
+  if (!load) throw new Error('Helpers Home Assistant indisponibles');
+  const helpers = await load();
+  return helpers.createCardElement({type:'tile', ...config});
+}
 
 if (typeof CSS !== 'undefined' && typeof CSS.registerProperty === 'function') {
   try {
