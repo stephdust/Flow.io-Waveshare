@@ -140,16 +140,9 @@ def main():
         raise SystemExit("Expected build, check, test, audit, package, release or beta")
     version = check_version()
     package = ROOT / "binary" / version
-    if mode in ("release", "beta"):
-        tag = "v" + version
-        if mode == "beta":
-            number = os.environ.get("FLOWIO_HA_BETA", "1")
-            if not number.isascii() or not number.isdecimal() or number.startswith("0"):
-                raise RuntimeError("FLOWIO_HA_BETA must be a positive integer")
-            tag += "-beta." + number
-        subprocess.run([sys.executable, str(ROOT / "scripts" / "draft-release.py"),
-                        str(package), tag], cwd=ROOT, check=True)
-        return 0
+    publish_mode = mode if mode in ("release", "beta") else None
+    if mode in ("build", "release", "beta"):
+        mode = "package"
     if mode == "package":
         tracked = subprocess.check_output(["git", "ls-files", "--", "binary/" + version + "/"], cwd=ROOT, text=True).strip()
         if tracked:
@@ -232,6 +225,15 @@ def main():
         first = run("audit", check=False)
         second = run("audit", "--omit=dev", check=False)
         return first or second
+    if publish_mode:
+        tag = "v" + version
+        if publish_mode == "beta":
+            number = os.environ.get("FLOWIO_HA_BETA", "1")
+            if not number.isascii() or not number.isdecimal() or number.startswith("0"):
+                raise RuntimeError("FLOWIO_HA_BETA must be a positive integer")
+            tag += "-beta." + number
+        subprocess.run([sys.executable, str(ROOT / "scripts" / "draft-release.py"),
+                        str(package), tag], cwd=ROOT, check=True)
     return 0
 
 
