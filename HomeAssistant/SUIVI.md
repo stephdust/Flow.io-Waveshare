@@ -212,3 +212,9 @@ Contraintes : dépôt GitHub unique, version commune Flow.io/HA, aucun propriét
 - Pilotage individuel opt-in, entité de commande distincte facultative, services HA turn_on/turn_off, consignes number/input_number bornées, état graphique indépendant des commandes, erreur de service affichée.
 - Les tags beta.N sont désormais préparés comme brouillons de releases normales, publication manuelle conservée. Aucun changement firmware/main/dev.
 - Test unitaire ajouté ; compilation et validation HA restent à effectuer.
+
+### Cartes indépendantes beta.5
+
+- Pilotage éclairage beta.4 validé par utilisateur.
+- Quatre cartes individuelles enregistrées (filtration, chauffage, robot, éclairage), moteur et éditeur partagés avec Flow.io Anim. Mise en page compacte Sections, dessin cliquable avec pilotage opt-in, sinon informations HA. Boutons Marche/Arrêt supprimés. SVG provisoires conservés.
+- Reprise complète des composants natifs et du design historique, forçage, autres équipements et tests téléphone/grand écran restent à réaliser. Compilation non vérifiée.
