@@ -190,3 +190,10 @@ Contraintes : dépôt GitHub unique, version commune Flow.io/HA, aucun propriét
 - Cible par défaut : tests, compilation et paquet local ; package reste un alias compatible.
 - beta/release : même pipeline puis création du brouillon, sans publication automatique. Aucun appel GitHub pour la cible par défaut.
 - Checkout suivi propre requis pour la provenance ; versions suivies protégées. Validation du nouveau parcours à effectuer. main et dev inchangées.
+
+### Marketplace et découverte des entités
+
+- Installation Marketplace confirmée par capture utilisateur : carte Flow.io Anim et éditeur visibles après publication normale ; pré-release seule insuffisante pour ajout initial. main non modifiée.
+- Détection des préfixes via convention switch.*_io_flt_pmp et entityId existant ; pression du même préfixe si présente. Plusieurs installations prises en charge ; configuration manuelle préservée. Vitesse/débit manuels tant que rôle confirmé absent.
+- Sélecteur ha-entity-picker natif et boutons de découverte pour configurations existantes ; getStubConfig préremplit les nouvelles cartes si hass fourni.
+- Test unitaire ajouté ; compilation et fonctionnement réel du sélecteur/découverte à valider. Aucun firmware modifié. Ne pas écraser la release publique existante ; prochaine livraison nécessite stratégie de version commune.
