@@ -33,8 +33,7 @@ Toutes restent à valider fonctionnellement et visuellement.
 - [ ] Robot
 - [ ] Éclairage
 - [ ] Pompe pH
-- [ ] Pompe désinfectant
-- [ ] Électrolyseur
+- [ ] Désinfection / électrolyseur : carte collective uniquement, traitement actif automatique (décision utilisateur ; validation restante)
 - [ ] Remplissage
 - [ ] Compteur eau
 - [ ] Compteur énergie
