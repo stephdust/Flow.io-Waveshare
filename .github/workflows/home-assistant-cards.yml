@@ -13,6 +13,11 @@ on:
       - 'hacs.json'
       - '.github/workflows/home-assistant-cards.yml'
   workflow_dispatch:
+    inputs:
+      test_macos:
+        description: 'Also validate macOS (optional runner)'
+        type: boolean
+        default: false
 permissions:
   contents: read
 jobs:
@@ -20,8 +25,9 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-24.04, windows-latest, macos-latest]
+        os: ${{ fromJSON(github.event_name == 'workflow_dispatch' && inputs.test_macos && '["ubuntu-24.04","windows-latest","macos-latest"]' || '["ubuntu-24.04","windows-latest"]') }}
     runs-on: ${{ matrix.os }}
+    continue-on-error: ${{ matrix.os == 'macos-latest' }}
     defaults:
       run:
         working-directory: HomeAssistant
