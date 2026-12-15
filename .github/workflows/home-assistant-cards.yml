@@ -43,6 +43,28 @@ jobs:
         run: npx playwright install-deps chromium
       - run: npx playwright test --grep-invert @readme-snapshot
       - run: npm run build
+      - name: Prepare Marketplace package (no publication)
+        if: runner.os == 'Linux'
+        env:
+          RELEASE_SOURCE_SHA: ${{ github.sha }}
+        run: |
+          export RELEASE_VERSION=$(node -p "require('./package.json').version")
+          node scripts/prepare-release.mjs
+          cd dist
+          sha256sum flowio-home-assistant-cards.js release-metadata.json THIRD_PARTY_NOTICES.txt LICENSE package-lock.json RELEASE_NOTES.md > SHA256SUMS
+      - uses: actions/upload-artifact@v6
+        if: success() && runner.os == 'Linux'
+        with:
+          name: home-assistant-marketplace-package
+          path: |
+            HomeAssistant/dist/flowio-home-assistant-cards.js
+            HomeAssistant/dist/release-metadata.json
+            HomeAssistant/dist/THIRD_PARTY_NOTICES.txt
+            HomeAssistant/dist/LICENSE
+            HomeAssistant/dist/package-lock.json
+            HomeAssistant/dist/RELEASE_NOTES.md
+            HomeAssistant/dist/SHA256SUMS
+          if-no-files-found: error
       - uses: actions/upload-artifact@v6
         if: always()
         with:
