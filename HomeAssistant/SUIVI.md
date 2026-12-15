@@ -197,3 +197,5 @@ Contraintes : dépôt GitHub unique, version commune Flow.io/HA, aucun propriét
 - Détection des préfixes via convention switch.*_io_flt_pmp et entityId existant ; pression du même préfixe si présente. Plusieurs installations prises en charge ; configuration manuelle préservée. Vitesse/débit manuels tant que rôle confirmé absent.
 - Sélecteur ha-entity-picker natif et boutons de découverte pour configurations existantes ; getStubConfig préremplit les nouvelles cartes si hass fourni.
 - Test unitaire ajouté ; compilation et fonctionnement réel du sélecteur/découverte à valider. Aucun firmware modifié. Ne pas écraser la release publique existante ; prochaine livraison nécessite stratégie de version commune.
+
+- Validation Linux de la découverte (1fe56715) : 144/144 tests, 26 fichiers, TypeScript OK, bundle 883,3 Kio, esbuild 121 ms, package SUCCESS 11,541 s. Prochaine étape : pré-release beta.2 et validation Marketplace du sélecteur et de la découverte.
