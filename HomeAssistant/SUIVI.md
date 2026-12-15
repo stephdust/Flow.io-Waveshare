@@ -224,3 +224,8 @@ Contraintes : dépôt GitHub unique, version commune Flow.io/HA, aucun propriét
 - Présentation compacte inspirée des tuiles historiques (ebccd5a9).
 - Ajout des cartes dosage pH, dosage désinfectant, électrolyseur et remplissage, soit huit types indépendants et carte globale. SVG provisoires, découverte canonique, pilotage opt-in, mesures facultatives. Cuves et compteur non déduits automatiquement (affectations variables).
 - Test de découverte ajouté. Compilation, validation réelle, filtrage selon traitement actif, forçage et reprise complète des composants natifs restent à réaliser.
+
+### Nettoyage du catalogue beta.8
+
+- Masquer les cartes filtration, traitement, équipements, piscine, actionneur et Anim globale du sélecteur HA ; conserver leurs custom elements pour les dashboards existants.
+- Retirer le suffixe Anim des noms affichés des huit cartes indépendantes, sans changer leurs identifiants. Autres cartes historiques conservées. Compilation et vérification du catalogue à effectuer.
