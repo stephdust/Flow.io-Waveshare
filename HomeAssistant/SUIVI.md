@@ -235,3 +235,10 @@ Contraintes : dépôt GitHub unique, version commune Flow.io/HA, aucun propriét
 - Les huit cartes indépendantes héritent directement de FlowioTileGridCard : rendu, styles, tuiles natives et indicateur de forçage historiques. Extensions pour options de commande, mesures, consigne et animation facultative. Éditeur spécifique conservé.
 - Les 16 anciens types et la carte globale ne sont plus enregistrés ni importés par index.ts ; anciens dashboards incompatibles. Sources historiques conservées pour réutilisation.
 - Commits e715fee8 et 3fb45b1e. Compilation, tests et comparaison visuelle HA à effectuer. Aucun firmware modifié.
+
+### Catalogue complémentaire — beta.13
+
+- Utilisateur valide le catalogue de huit cartes et le design beta.12.
+- Ajout de 13 cartes complémentaires reprenant les sources graphiques historiques sous de nouveaux identifiants, plus deux variantes de sonde (compteur d’eau, énergie), soit 23 types au total. Les variantes utilisent une entité sélectionnée manuellement ; pas de calcul énergétique ou volumétrique ajouté.
+- Adaptation des types publics des stubs et événements éditeur ; anciennes entrées non importées directement. Les sources historiques restent présentes. Horaires = affichage du planning calculé, pas un nouvel éditeur de programmation.
+- Commit 05fd3fc7 ; compilation TypeScript, tests, CI et validation réelle des 15 ajouts restent à effectuer. Aucun firmware modifié.
