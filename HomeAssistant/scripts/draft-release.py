@@ -1,6 +1,7 @@
 """Create a draft only, from a validated HA package; never replace an existing release."""
 import hashlib
 import json
+import re
 from pathlib import Path
 import subprocess
 import sys
@@ -20,7 +21,8 @@ def main():
     package = Path(sys.argv[1]).resolve()
     tag = sys.argv[2]
     version = check_version()
-    if tag not in (version, "v" + version):
+    beta = bool(re.fullmatch(re.escape("v" + version) + r"-beta\.[1-9][0-9]*", tag))
+    if not beta and tag not in (version, "v" + version):
         raise SystemExit("Tag must match the shared version")
     meta = json.loads((package / "release-metadata.json").read_text(encoding="utf-8"))
     commit = git("rev-parse", "HEAD")
@@ -52,7 +54,8 @@ def main():
         raise SystemExit("A release or draft already exists. Refusing automatic replacement; review the existing draft first.")
     subprocess.run(["gh", "release", "create", tag, "--repo", repo,
                     "--target", commit, "--draft", "--latest=false",
-                    "--title", "Flow.io " + version,
+                    * (["--prerelease"] if beta else []),
+                    "--title", "Flow.io " + tag.removeprefix("v"),
                     "--notes-file", str(package / "RELEASE_NOTES.md"),
                     *[str(package / name) for name in FILES]], cwd=ROOT, check=True)
 
