@@ -1,31 +1,35 @@
 import { LitElement, html, css, nothing } from 'lit';
 import type { Hass } from './model';
-import { normalizeAnimated, discoverEquipment, MODULE_TITLES, moduleState, measurement, type AnimatedConfig, type ModuleConfig } from './animated/core/model';
+import { normalizeAnimated, discoverEquipment, MODULE_TITLES, moduleState, measurement, commandTarget, setpointTarget, type AnimatedConfig, type ModuleConfig } from './animated/core/model';
 import { equipmentGraphic } from './animated/graphics/equipment';
 import { filtrationGraphic } from './animated/graphics/filtration';
 
 class FlowioAnimCard extends LitElement {
-  static properties = {hass:{attribute:false}, config:{state:true}};
+  static properties = {hass:{attribute:false}, config:{state:true}, pending:{state:true}, error:{state:true}};
   declare hass?: Hass;
   private config?: AnimatedConfig;
   static getConfigElement(){return document.createElement('flowio-anim-card-editor');}
   static getStubConfig(hass?:Hass){const modules=discoverEquipment(hass).filter(m=>m.kind==='filtration');return normalizeAnimated(modules.length?{modules}:{});}
   setConfig(input:unknown){this.config=normalizeAnimated(input);}
   getCardSize(){return 3;}
+  private pending=false;
+  private error='';
+  private async send(domain:string,service:string,data:Record<string,unknown>){if(this.pending||!this.hass)return;this.pending=true;this.error='';try{await this.hass.callService(domain,service,data);}catch{this.error='Commande refusée ou indisponible';}finally{this.pending=false;}}
+  private controls(m:ModuleConfig){if(!m.control)return nothing;const target=commandTarget(this.hass,m),sp=setpointTarget(this.hass,m);return html`<div class="controls">${target?html`<button ?disabled=${this.pending} @click=${()=>{const t=commandTarget(this.hass,m);if(t)void this.send(t.domain,'turn_on',{entity_id:t.id});}}>Marche</button><button ?disabled=${this.pending} @click=${()=>{const t=commandTarget(this.hass,m);if(t)void this.send(t.domain,'turn_off',{entity_id:t.id});}}>Arrêt</button>`:html`<small>Commande indisponible</small>`}${sp?html`<label>Consigne <input type="number" .value=${String(sp.value)} min=${sp.min} max=${sp.max} step=${sp.step} ?disabled=${this.pending} @change=${(e:Event)=>{const input=e.target as HTMLInputElement;const t=setpointTarget(this.hass,m);if(t&&input.checkValidity()&&Number.isFinite(input.valueAsNumber)&&input.valueAsNumber>=t.min&&input.valueAsNumber<=t.max)void this.send(t.domain,'set_value',{entity_id:t.id,value:input.valueAsNumber});}}></label>`:nothing}</div>`;}
   private module(m:ModuleConfig){
     const state=moduleState(this.hass,m.state_entity);
     return html`<section><header><strong>${m.title}</strong><span>${state==='on'?'En marche':state==='off'?'Arrêtée':'État indisponible'}</span></header>
       <div class=${m.animate?'graphic':'graphic still'}>${m.kind==='filtration'?filtrationGraphic(state==='on',m.color):equipmentGraphic(m.kind,state==='on',m.color)}</div>
-      <div class="metrics">${([['Vitesse',m.rpm_entity],['Débit',m.flow_entity],['Pression',m.pressure_entity],['Température',m.temperature_entity]] as const).filter(([,id])=>id).map(([label,id])=>html`<button @click=${()=>this.dispatchEvent(new CustomEvent('hass-more-info',{detail:{entityId:id},bubbles:true,composed:true}))}><small>${label}</small><strong>${measurement(this.hass,id)}</strong></button>`)}</div></section>`;
+      ${this.controls(m)}<div class="metrics">${([['Vitesse',m.rpm_entity],['Débit',m.flow_entity],['Pression',m.pressure_entity],['Température',m.temperature_entity]] as const).filter(([,id])=>id).map(([label,id])=>html`<button @click=${()=>this.dispatchEvent(new CustomEvent('hass-more-info',{detail:{entityId:id},bubbles:true,composed:true}))}><small>${label}</small><strong>${measurement(this.hass,id)}</strong></button>`)}</div></section>`;
   }
-  render(){return this.config?html`<ha-card><div class="body">${this.config.title?html`<h3>${this.config.title}</h3>`:nothing}<div class="modules">${this.config.modules.map(m=>this.module(m))}</div></div></ha-card>`:nothing;}
+  render(){return this.config?html`<ha-card><div class="body">${this.config.title?html`<h3>${this.config.title}</h3>`:nothing}${this.error?html`<p role="alert">${this.error}</p>`:nothing}<div class="modules">${this.config.modules.map(m=>this.module(m))}</div></div></ha-card>`:nothing;}
   static styles=css`
     .body{padding:16px}.modules{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:12px}
     section{min-width:0;border:1px solid var(--divider-color);border-radius:12px;padding:12px}header{display:flex;justify-content:space-between;gap:8px}header span{color:var(--secondary-text-color);font-size:.85em}
     svg{width:100%;display:block}.rotor{transform-origin:125px 120px}.rotor.moving{animation:spin 1.6s linear infinite}.water.moving{stroke-dasharray:12 5;animation:water .7s linear infinite}
     .fan{transform-origin:137px 92px}.fan.moving{animation:spin 1.4s linear infinite}.robot.moving{animation:travel 2s ease-in-out infinite alternate}.glow.moving{animation:shine 2s ease-in-out infinite alternate}@keyframes travel{to{transform:translateX(24px)}}@keyframes shine{to{opacity:.6}}@keyframes spin{to{transform:rotate(360deg)}}@keyframes water{to{stroke-dashoffset:-17}}
     .still .moving{animation:none}@media(prefers-reduced-motion:reduce){.moving{animation:none!important}}
-    .metrics{display:flex;flex-wrap:wrap;gap:8px}.metrics button{flex:1;min-width:70px;border:0;border-radius:8px;background:var(--secondary-background-color);color:var(--primary-text-color);padding:8px;cursor:pointer}.metrics small,.metrics strong{display:block}
+    .controls{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}.controls button,.controls input{padding:8px;color:var(--primary-text-color);background:var(--secondary-background-color);border:1px solid var(--divider-color);border-radius:8px}.controls input{width:85px}.metrics{display:flex;flex-wrap:wrap;gap:8px}.metrics button{flex:1;min-width:70px;border:0;border-radius:8px;background:var(--secondary-background-color);color:var(--primary-text-color);padding:8px;cursor:pointer}.metrics small,.metrics strong{display:block}
   `;
 }
 class FlowioAnimEditor extends LitElement {
@@ -39,6 +43,8 @@ class FlowioAnimEditor extends LitElement {
     ${this.config.modules.map((m,i)=>html`<fieldset><legend>${MODULE_TITLES[m.kind]} ${i+1}</legend>
       <label>Nom <input .value=${m.title} @change=${(e:Event)=>this.patch(i,{title:(e.target as HTMLInputElement).value})}></label>
       ${([['État','state_entity'],['Vitesse','rpm_entity'],['Débit','flow_entity'],['Pression','pressure_entity'],['Température','temperature_entity']] as const).filter(([,key])=>key==='state_entity'||(m.kind==='filtration'&&key!=='temperature_entity')||(m.kind==='heater'&&key==='temperature_entity')).map(([label,key])=>html`<label><ha-entity-picker .hass=${this.hass} .value=${m[key]} .label=${label} .allowCustomEntity=${true} @value-changed=${(e:CustomEvent)=>this.patch(i,{[key]:e.detail.value??''})}></ha-entity-picker></label>`)}
+      <label><input type="checkbox" .checked=${m.control} @change=${(e:Event)=>this.patch(i,{control:(e.target as HTMLInputElement).checked})}>Autoriser le pilotage</label>
+      ${m.control?html`<ha-entity-picker .hass=${this.hass} .value=${m.command_entity} .label=${"Entité de commande (état par défaut)"} .includeDomains=${["switch","light","fan","input_boolean"]} @value-changed=${(e:CustomEvent)=>this.patch(i,{command_entity:e.detail.value??""})}></ha-entity-picker>${["filtration","heater"].includes(m.kind)?html`<ha-entity-picker .hass=${this.hass} .value=${m.setpoint_entity} .label=${"Entité de consigne facultative"} .includeDomains=${["number","input_number"]} @value-changed=${(e:CustomEvent)=>this.patch(i,{setpoint_entity:e.detail.value??""})}></ha-entity-picker>`:nothing}`:nothing}
       <label>Couleur <input type="color" .value=${m.color} @change=${(e:Event)=>this.patch(i,{color:(e.target as HTMLInputElement).value})}></label>
       <label><input type="checkbox" .checked=${m.animate} @change=${(e:Event)=>this.patch(i,{animate:(e.target as HTMLInputElement).checked})}>Animations</label>
       <button @click=${()=>this.commit({modules:this.config!.modules.filter((_,n)=>n!==i)})}>Supprimer</button></fieldset>`)}
