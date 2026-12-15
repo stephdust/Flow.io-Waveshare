@@ -1,0 +1,50 @@
+import { LitElement, html, css, nothing } from 'lit';
+import type { Hass } from './model';
+import { normalizeAnimated, moduleState, measurement, type AnimatedConfig, type ModuleConfig } from './animated/core/model';
+import { filtrationGraphic } from './animated/graphics/filtration';
+
+class FlowioAnimCard extends LitElement {
+  static properties = {hass:{attribute:false}, config:{state:true}};
+  declare hass?: Hass;
+  private config?: AnimatedConfig;
+  static getConfigElement(){return document.createElement('flowio-anim-card-editor');}
+  static getStubConfig(){return normalizeAnimated({});}
+  setConfig(input:unknown){this.config=normalizeAnimated(input);}
+  getCardSize(){return 3;}
+  private module(m:ModuleConfig){
+    const state=moduleState(this.hass,m.state_entity);
+    return html`<section><header><strong>${m.title}</strong><span>${state==='on'?'En marche':state==='off'?'Arrêtée':'État indisponible'}</span></header>
+      <div class=${m.animate?'graphic':'graphic still'}>${filtrationGraphic(state==='on',m.color)}</div>
+      <div class="metrics">${([['Vitesse',m.rpm_entity],['Débit',m.flow_entity],['Pression',m.pressure_entity]] as const).filter(([,id])=>id).map(([label,id])=>html`<button @click=${()=>this.dispatchEvent(new CustomEvent('hass-more-info',{detail:{entityId:id},bubbles:true,composed:true}))}><small>${label}</small><strong>${measurement(this.hass,id)}</strong></button>`)}</div></section>`;
+  }
+  render(){return this.config?html`<ha-card><div class="body">${this.config.title?html`<h3>${this.config.title}</h3>`:nothing}<div class="modules">${this.config.modules.map(m=>this.module(m))}</div></div></ha-card>`:nothing;}
+  static styles=css`
+    .body{padding:16px}.modules{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:12px}
+    section{min-width:0;border:1px solid var(--divider-color);border-radius:12px;padding:12px}header{display:flex;justify-content:space-between;gap:8px}header span{color:var(--secondary-text-color);font-size:.85em}
+    svg{width:100%;display:block}.rotor{transform-origin:125px 120px}.rotor.moving{animation:spin 1.6s linear infinite}.water.moving{stroke-dasharray:12 5;animation:water .7s linear infinite}
+    @keyframes spin{to{transform:rotate(360deg)}}@keyframes water{to{stroke-dashoffset:-17}}
+    .still .moving{animation:none}@media(prefers-reduced-motion:reduce){.moving{animation:none!important}}
+    .metrics{display:flex;flex-wrap:wrap;gap:8px}.metrics button{flex:1;min-width:70px;border:0;border-radius:8px;background:var(--secondary-background-color);color:var(--primary-text-color);padding:8px;cursor:pointer}.metrics small,.metrics strong{display:block}
+  `;
+}
+class FlowioAnimEditor extends LitElement {
+  static properties={hass:{attribute:false},config:{state:true}};
+  declare hass?:Hass;
+  private config?:AnimatedConfig;
+  setConfig(input:unknown){this.config=normalizeAnimated(input);}
+  private commit(patch:Partial<AnimatedConfig>){this.config=normalizeAnimated({...this.config,...patch});this.dispatchEvent(new CustomEvent('config-changed',{detail:{config:this.config},bubbles:true,composed:true}));}
+  private patch(i:number,patch:Partial<ModuleConfig>){this.commit({modules:this.config!.modules.map((m,n)=>n===i?{...m,...patch}:m)});}
+  render(){if(!this.config)return nothing;return html`<label>Titre <input .value=${this.config.title} @change=${(e:Event)=>this.commit({title:(e.target as HTMLInputElement).value})}></label>
+    ${this.config.modules.map((m,i)=>html`<fieldset><legend>Filtration ${i+1}</legend>
+      <label>Nom <input .value=${m.title} @change=${(e:Event)=>this.patch(i,{title:(e.target as HTMLInputElement).value})}></label>
+      ${([['État','state_entity'],['Vitesse','rpm_entity'],['Débit','flow_entity'],['Pression','pressure_entity']] as const).map(([label,key])=>html`<label>${label}<select @change=${(e:Event)=>this.patch(i,{[key]:(e.target as HTMLSelectElement).value})}><option value="" ?selected=${!m[key]}>Non configuré</option>${[...new Set([...Object.keys(this.hass?.states??{}),...(m[key]?[m[key]]:[])])].sort().map(id=>html`<option value=${id} ?selected=${m[key]===id}>${id}</option>`)}</select></label>`)}
+      <label>Couleur <input type="color" .value=${m.color} @change=${(e:Event)=>this.patch(i,{color:(e.target as HTMLInputElement).value})}></label>
+      <label><input type="checkbox" .checked=${m.animate} @change=${(e:Event)=>this.patch(i,{animate:(e.target as HTMLInputElement).checked})}>Animations</label>
+      <button @click=${()=>this.commit({modules:this.config!.modules.filter((_,n)=>n!==i)})}>Supprimer</button></fieldset>`)}
+    <button @click=${()=>this.commit({modules:[...this.config!.modules,...normalizeAnimated({}).modules]})}>Ajouter une filtration</button>`;}
+  static styles=css`label{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:8px 0}select,input{max-width:100%;color:var(--primary-text-color);background:var(--card-background-color)}fieldset{margin:12px 0;border:1px solid var(--divider-color);min-width:0}button{padding:8px}`;
+}
+customElements.define('flowio-anim-card',FlowioAnimCard);
+customElements.define('flowio-anim-card-editor',FlowioAnimEditor);
+const w=window as unknown as {customCards?:Array<Record<string,unknown>>};
+(w.customCards??=[]).push({type:'flowio-anim-card',name:'Flow.io Anim',description:'Modules animés configurables'});
