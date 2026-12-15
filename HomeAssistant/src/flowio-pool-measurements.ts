@@ -45,6 +45,7 @@ for(const section of sections){
   }
  }
  class Editor extends FlowioPoolCardEditor {
+  protected diagnosticSlots(){return section.id==='diagnostics';}
   protected displayGroups():DisplayGroup[]{const d=defaults() as Record<string,unknown>;return (Object.keys(DISPLAY_OPTIONS) as DisplayGroup[]).filter(key=>Array.isArray(d[key])&&(d[key] as unknown[]).length>0);}
   protected displayChoices(name:DisplayGroup):readonly string[]{return (defaults() as Record<string,unknown>)[name] as string[];}
   setConfig(input:unknown){super.setConfig(config(input));}
