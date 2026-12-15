@@ -14,7 +14,8 @@ const sections=[
  ,
  {id:'equipment-controls',title:'Commandes équipements',measurements:[],equipment:[...DISPLAY_OPTIONS.equipment]},
  {id:'treatment-modes',title:'Modes et stratégie',measurements:[],modes:[...DISPLAY_OPTIONS.modes]},
- {id:'diagnostics',title:'Diagnostic des entités',measurements:[],information:['diagnostics']}
+ {id:'diagnostics',title:'Diagnostic des entités',measurements:[],information:['diagnostics']},
+ {id:'system-information',title:'Informations système',measurements:[],information:['treatment_type','alarm_active','alarm_count','network','system']}
 ] as const;
 for(const section of sections){
  const tag='flowio-'+section.id+'-card';
@@ -28,6 +29,7 @@ for(const section of sections){
    const roles=c.display.measurements;
    if(section.id==='equipment-controls')return html`<ha-card class=fio-card><div class=body>${this.error?html`<p class=warning role=alert>${this.error}</p>`:nothing}<section class=operations-pane><section class=equipment-pane>${this.heading('mdi:tune-variant','Équipements')}<div class=equipment-grid>${c.display.equipment.map(role=>this.control(role))}</div></section></section></div></ha-card>`;
    if(section.id==='treatment-modes')return html`<ha-card class=fio-card><div class=body><flowio-modes .hass=${_h} .prefix=${c.entity_prefix} .items=${visibleModes(c.display.modes,c.display.equipment,this.treatment())} .first=${true}></flowio-modes></div></ha-card>`;
+   if(section.id==='system-information')return html`<ha-card class=fio-card><div class=body><flowio-header-status .hass=${_h} .prefix=${c.entity_prefix} .deviceSlot=${c.device_slot} .heading=${c.title} .information=${c.display.information}></flowio-header-status></div></ha-card>`;
    if(section.id==='diagnostics'){
     const bindings=expectedBindings(c,_h).filter(binding=>!binding.id.endsWith('wifi_rssi')||available(_h.states[binding.id])),missing=bindings.filter(b=>!_h.states[b.id]).length;
     return html`<ha-card class=fio-card><div class=body><details><summary>Configuration · ${missing} entité(s) absente(s)</summary>${bindings.map(b=>html`<div class=diagnostic><span>${b.label} · ${entityStatus(_h.states[b.id])} · ${_h.states[b.id]?.state??'—'}</span><code>${b.id}</code></div>`)}<p class=muted>Échelles graphiques uniquement. Horaires calculés et compteurs journaliers sont distincts. Les sécurités restent dans Flow.io.</p></details></div></ha-card>`;
@@ -43,7 +45,7 @@ for(const section of sections){
     const tanks=(['ph_tank_percent','disinfection_tank_percent'] as const).filter(role=>c.display.tanks.includes(role)||c.display.tanks.includes(role==='ph_tank_percent'?'ph_tank':'disinfection_tank'));
     return html`<ha-card class=fio-card><div class=body>${this.error?html`<p class=warning role=alert>${this.error}</p>`:nothing}<section class=tank-pane>${this.heading('mdi:beaker-outline','Cuves de traitement')}<div class=grid data-group=tanks>${tanks.map(role=>this.tankMeasure(role))}</div></section>${operations.length?html`<flowio-firmware-panel .hass=${_h} .prefix=${c.entity_prefix} .mqttTopic=${c.mqtt_topic??''} .deviceSlot=${c.device_slot} .operations=${operations} .inlineOperations=${inline}></flowio-firmware-panel>`:nothing}</div></ha-card>`;
    }
-   return html`<ha-card class=fio-card><div class=body>${this.error?html`<p class=warning role=alert>${this.error}</p>`:nothing}<section class=measurement-section>${section.id==='water-quality'?html`${this.heading('mdi:water-check-outline','Qualité de l’eau')}<div class=measurement-group data-measurement-group=quality>${this.qualityMeasurements(roles)}</div>`:this.measuresGroup(roles)}</section></div></ha-card>`;
+   return html`<ha-card class=fio-card><div class=body>${this.error?html`<p class=warning role=alert>${this.error}</p>`:nothing}<section class=measurement-section data-section=${section.id==='water-quality'?'quality':'measures'}>${section.id==='water-quality'?html`${this.heading('mdi:water-check-outline','Qualité de l’eau')}<div class=measurement-group data-measurement-group=quality>${this.qualityMeasurements(roles)}</div>`:this.measuresGroup(roles)}</section></div></ha-card>`;
   }
  }
  class Editor extends FlowioPoolCardEditor {
