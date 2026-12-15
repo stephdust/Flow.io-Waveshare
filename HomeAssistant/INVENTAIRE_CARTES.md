@@ -59,3 +59,6 @@ Toutes restent à valider fonctionnellement et visuellement.
 
 ## Décision validée — Modes
 Une carte publique Modes, deux présentations exclusives sélectionnables dans l'éditeur. Contrôle du catalogue, des commandes, de la persistance du choix et du rendu encore requis.
+
+### Audit horaires, compteurs et forçage
+CI 49626174072 : Linux/Windows OK avec les six nouveaux tests Équipements, Playwright suspendu. Comparaison du code : Filtration et daily-timing partagent la frise calculée, mais daily-timing utilise des capteurs data_144+slot configurables, des remises à zéro ciblées et le dialogue Maintenance original ; Actuator utilise les attributs des équipements sur quatre périodes et la remise à zéro globale ; Override propose un équipement fixé dans l'éditeur et des durées personnalisables. Aucun doublon strict entre ces quatre cartes. Conserver les fonctions et rendus distincts ; toute mutualisation des présentations nécessite une décision utilisateur. Validation navigateur encore ouverte.
