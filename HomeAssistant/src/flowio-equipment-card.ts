@@ -23,6 +23,7 @@ customElements.define('flowio-equipment-controls-view',EquipmentControls);
 export class FlowioEquipmentCard extends FlowioTileGridCard {
   protected normalizeConfig(input: unknown): TileGridConfig { return normalizeEquipmentConfig(input); }
   private controls?:EquipmentControls;
+  private controlsConfigKey?:string;
   protected async syncTiles(){if((this.config as EquipmentConfig|undefined)?.presentation!=='controls')await super.syncTiles();}
   render(){
     const c=this.config as EquipmentConfig|undefined,h=this.hass;
@@ -31,7 +32,11 @@ export class FlowioEquipmentCard extends FlowioTileGridCard {
     const treatment=treatmentFromFirmware(h,c.entity_prefix);
     const roles=DISPLAY_OPTIONS.equipment.filter(role=>c.entities.includes(idFor(pool,equipmentTargetRole(pool,role,treatment))));
     if(!this.controls)this.controls=document.createElement('flowio-equipment-controls-view') as EquipmentControls;
-    this.controls.setConfig({...pool,display:{...pool.display,equipment:roles}});
+    const key=JSON.stringify([c,roles,treatment]);
+    if(this.controlsConfigKey!==key){
+      this.controls.setConfig({...pool,display:{...pool.display,equipment:roles}});
+      this.controlsConfigKey=key;
+    }
     this.controls.hass=h;
     return html`${this.controls}${c.entities.some(id=>!roles.some(role=>idFor(pool,equipmentTargetRole(pool,role,treatment))===id))?html`<p class=message>Les autres entités restent accessibles dans la présentation Tuiles natives.</p>`:null}`;
   }
