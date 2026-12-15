@@ -110,3 +110,10 @@ Mettre à jour ce fichier à chaque évolution significative : décisions, actio
 - Linux et Windows restent obligatoires sur push/PR.
 - macOS reste supporté mais sa validation CI est facultative, via workflow_dispatch avec test_macos=true ; ne pas bloquer les runs ordinaires sur une attente de runner.
 - La validation réelle macOS reste en attente ; continue-on-error ne résout pas une attente de runner dans un run manuel.
+
+### Validation CI du paquet Marketplace
+
+- Run 49516655935 : Linux et Windows SUCCESS ; préparation du paquet Marketplace et upload artefact SUCCESS.
+- Guard 49516655825 : SUCCESS.
+- macOS facultatif, non exécuté dans ce run.
+- Le paquet est validé en CI, mais aucune release GitHub ni installation Marketplace réelle n'a encore été effectuée.
