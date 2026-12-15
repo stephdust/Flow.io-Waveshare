@@ -50,3 +50,25 @@ for(const [kind,label] of [['water-meter','Compteur d’eau'],['energy-meter','�
   const registry=window as Window & {customCards?:Array<Record<string,unknown>>};
   (registry.customCards??=[]).push({type:tag,name:'Flow.io '+label,description:'Mesure configurable, sélectionner le capteur correspondant.',preview:true});
 }
+
+import './flowio-specialized-tiles';
+
+const GaugeGrid=customElements.get('flowio-sensor-grid-card') as CardConstructor;
+const GaugeEditor=customElements.get('flowio-sensor-grid-card-editor')!;
+for(const [kind,label,description] of [
+ ['water-quality','Qualité de l’eau','Jauges pH, ORP et température sélectionnées.'],
+ ['chemical-tanks','Cuves de produits','Niveaux, autonomie et mesures disponibles, sélectionnés dans HA.'],
+ ['consumption-statistics','Statistiques','Compteurs et statistiques calculés par les entités HA sélectionnées.']
+]){
+ const tag='flowio-'+kind+'-card';
+ class Grid extends GaugeGrid {
+  static getConfigElement(){return document.createElement(tag+'-editor');}
+  static getStubConfig(){return {...GaugeGrid.getStubConfig?.(),title:label,type:'custom:'+tag};}
+ }
+ class Editor extends GaugeEditor {}
+ customElements.define(tag,Grid);
+ customElements.define(tag+'-editor',Editor);
+ bindPublicType(tag);
+ const registry=window as Window & {customCards?:Array<Record<string,unknown>>};
+ (registry.customCards??=[]).push({type:tag,name:'Flow.io '+label,description,preview:true});
+}
