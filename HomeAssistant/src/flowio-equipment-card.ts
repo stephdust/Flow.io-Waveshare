@@ -53,7 +53,7 @@ export class FlowioEquipmentCard extends FlowioTileGridCard {
 }
 
 export class FlowioEquipmentCardEditor extends FlowioTileGridEditor {
-  protected extraSchema(){return [{name:'presentation',label:'Présentation',selector:{select:{options:[{value:'tiles',label:'Tuiles natives'},{value:'controls',label:'Commandes et confirmations'}]}}}];}
+  protected extraSchema():Record<string,unknown>[]{return [{name:'presentation',label:'Présentation',selector:{select:{options:[{value:'tiles',label:'Tuiles natives'},{value:'controls',label:'Commandes et confirmations'}]}}}];}
   protected normalizeConfig(input: unknown): TileGridConfig { return normalizeEquipmentConfig(input); }
 }
 
