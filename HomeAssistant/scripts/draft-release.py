@@ -1,0 +1,49 @@
+"""Create a draft only, from a validated HA package; never replace an existing release."""
+import hashlib
+import json
+from pathlib import Path
+import subprocess
+import sys
+from check_version import check_version
+
+ROOT = Path(__file__).resolve().parents[1]
+FILES = ("flowio-home-assistant-cards.js", "release-metadata.json",
+         "THIRD_PARTY_NOTICES.txt", "LICENSE", "package-lock.json",
+         "RELEASE_NOTES.md", "SHA256SUMS")
+
+def git(*args):
+    return subprocess.check_output(["git", "-C", str(ROOT), *args], text=True).strip()
+
+def main():
+    if len(sys.argv) != 3:
+        raise SystemExit("Usage: draft-release.py PACKAGE_DIRECTORY TAG")
+    package = Path(sys.argv[1]).resolve()
+    tag = sys.argv[2]
+    version = check_version()
+    if tag not in (version, "v" + version):
+        raise SystemExit("Tag must match the shared version")
+    meta = json.loads((package / "release-metadata.json").read_text(encoding="utf-8"))
+    commit = git("rev-parse", "HEAD")
+    if meta["version"] != version or meta["commit"] != commit:
+        raise SystemExit("Package must match the checked-out source commit and version")
+    if git("status", "--porcelain", "--untracked-files=no"):
+        raise SystemExit("Tracked source files must be clean")
+    sums = {}
+    for line in (package / "SHA256SUMS").read_text(encoding="utf-8").splitlines():
+        digest, name = line.split(maxsplit=1)
+        sums[name.strip()] = digest
+    for name in FILES[:-1]:
+        if hashlib.sha256((package / name).read_bytes()).hexdigest() != sums.get(name):
+            raise SystemExit("Checksum mismatch: " + name)
+    # Resolve the current checkout's repository via gh, never a hardcoded owner.
+    repo = subprocess.check_output(["gh", "repo", "view", "--json", "nameWithOwner",
+                                    "--jq", ".nameWithOwner"], cwd=ROOT, text=True).strip()
+    # Do not attach to or overwrite an existing tag. GitHub rejects duplicate releases.
+    subprocess.run(["gh", "release", "create", tag, "--repo", repo,
+                    "--target", commit, "--draft", "--latest=false",
+                    "--title", "Flow.io " + version,
+                    "--notes-file", str(package / "RELEASE_NOTES.md"),
+                    *[str(package / name) for name in FILES]], cwd=ROOT, check=True)
+
+if __name__ == "__main__":
+    main()
