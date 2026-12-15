@@ -5,3 +5,6 @@ coverage/
 playwright-report/
 test-results/
 .tsupgrader/
+
+# Local distributable packages; deliberately force-add only validated snapshots.
+/binary/
