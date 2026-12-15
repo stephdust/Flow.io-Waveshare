@@ -22,7 +22,7 @@ class FlowioProbeCard extends LitElement {
   declare hass?: Hass;
   private config?: ProbeConfig;
 
-  static getConfigElement() { return document.createElement('flowio-probe-card-editor'); }
+  static getConfigElement() { return document.createElement('flowio-probe-individual-editor'); }
   static getStubConfig(): ProbeConfig { return normalizeProbeConfig({}); }
   setConfig(input: unknown) { this.config = normalizeProbeConfig(input); }
   getCardSize() { return 3; }
@@ -198,10 +198,5 @@ class FlowioProbeCardEditor extends LitElement {
   `;
 }
 
-if (!customElements.get('flowio-probe-card')) customElements.define('flowio-probe-card', FlowioProbeCard);
-if (!customElements.get('flowio-probe-card-editor')) customElements.define('flowio-probe-card-editor', FlowioProbeCardEditor);
-const registry = window as Window & { customCards?: Array<Record<string, unknown>> };
-registry.customCards ??= [];
-if (!registry.customCards.some(card => card.type === 'flowio-probe-card')) {
-  registry.customCards.push({ type: 'flowio-probe-card', name: 'Flow.io Sonde', description: 'Sonde unique avec barre ou jauge, nom, couleur et mode personnalisables.', preview: true });
-}
+if (!customElements.get('flowio-probe-individual-view')) customElements.define('flowio-probe-individual-view', FlowioProbeCard);
+if (!customElements.get('flowio-probe-individual-editor')) customElements.define('flowio-probe-individual-editor', FlowioProbeCardEditor);
