@@ -124,7 +124,7 @@ export abstract class FlowioTileGridCard extends LitElement {
     for (const tile of this.tiles) tile.hass = this.hass;
   }
 
-  private async syncTiles() {
+  protected async syncTiles() {
     const config = this.config;
     if (!config) return;
     const key = JSON.stringify({ columns: config.columns, entities: config.entities, name_prefix: config.name_prefix });
@@ -211,7 +211,7 @@ export abstract class FlowioTileGridEditor extends LitElement {
     try {
       const value = (event.detail?.value ?? {}) as Record<string, unknown>;
       const selected = Array.isArray(value.entities) ? value.entities as string[] : typeof value.entities==='string' ? (value.entities?[value.entities]:[]) : this.config.entities;
-      this.commit(this.normalizeConfig({ ...value, entities: mergeOrder(this.config.entities, selected) }));
+      this.commit(this.normalizeConfig({ ...this.config, ...value, entities: mergeOrder(this.config.entities, selected) }));
     } catch (error) {
       this.error = error instanceof Error ? error.message : 'Configuration invalide';
     }
@@ -228,6 +228,7 @@ export abstract class FlowioTileGridEditor extends LitElement {
 
   protected entityAllowed(id:string,stem:string):boolean {return id.startsWith(`switch.${stem}`);}
   protected editorHelp():string {return 'Tuiles standard Home Assistant : cliquer sur l’icône bascule l’entité, cliquer ailleurs ouvre l’entité.';}
+  protected extraSchema(): Record<string,unknown>[] {return [];}
   protected multipleEntities():boolean {return true;}
   private options(): { value: string; label: string }[] {
     if (!this.hass) return [];
@@ -243,7 +244,8 @@ export abstract class FlowioTileGridEditor extends LitElement {
       { name: 'title', selector: { text: {} } },
       { name: 'columns', selector: { number: { min: 1, max: 6, step: 1, mode: 'box' } } },
       { name: 'entity_prefix', selector: { text: {} } },
-      { name: 'name_prefix', selector: { text: {} } }
+      { name: 'name_prefix', selector: { text: {} } },
+      ...this.extraSchema()
     ];
     const entitySchema = [{ name: 'entities', selector: { select: { multiple: this.multipleEntities(), mode: 'list', options: this.options() } } }];
     const labels: Record<string, string> = { title: 'Nom', columns: 'Colonnes', entity_prefix: 'Préfixe firmware', name_prefix: 'Texte à retirer devant les noms (vide = automatique)', entities: 'Entités' };
