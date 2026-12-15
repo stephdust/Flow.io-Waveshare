@@ -17,3 +17,5 @@ import './flowio-alarm-detail-card';
 import './flowio-pool-measurements';
 
 import './flowio-individual-equipment';
+
+import './flowio-native-specialized';
