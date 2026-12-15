@@ -100,37 +100,89 @@ def runtime():
     return CACHE / stem / ("" if WINDOWS else "bin")
 
 
+def local_workspace():
+    # Keep each checkout isolated, including branches in separate worktrees.
+    identity = hashlib.sha256(os.path.normcase(str(ROOT)).encode()).hexdigest()[:24]
+    workspace = CORE_DIR / "cache" / "flowio" / "homeassistant-build" / identity
+    workspace.mkdir(parents=True, exist_ok=True)
+    if workspace.resolve() == ROOT:
+        raise RuntimeError("Build cache must be separate from source")
+    excluded = {"node_modules", ".git", "dist", "playwright-report", "test-results", "__pycache__", ".DS_Store"}
+    def sync(source, destination):
+        destination.mkdir(parents=True, exist_ok=True)
+        entries = {p.name: p for p in source.iterdir() if p.name not in excluded}
+        for old in destination.iterdir():
+            if old.name not in entries and old.name not in excluded:
+                if old.is_dir() and not old.is_symlink():
+                    shutil.rmtree(old)
+                else:
+                    old.unlink()
+        for name, item in entries.items():
+            target = destination / name
+            if item.is_dir():
+                if target.exists() and not target.is_dir():
+                    target.unlink()
+                sync(item, target)
+            else:
+                if target.is_dir():
+                    shutil.rmtree(target)
+                if not target.is_file() or item.read_bytes() != target.read_bytes():
+                    shutil.copy2(item, target)
+    print(f"Synchronizing sources to local workspace: {workspace}", flush=True)
+    sync(ROOT, workspace)
+    return workspace
+
+
 def main():
     mode = sys.argv[1] if len(sys.argv) > 1 else "build"
     if mode not in ("build", "check", "test", "audit"):
         raise SystemExit("Expected build, check, test or audit")
+    workspace = local_workspace()
     directory = runtime()
     node = directory / ("node.exe" if WINDOWS else "node")
     env = dict(os.environ, PATH=str(directory) + os.pathsep + os.environ.get("PATH", ""))
-    npm = directory / ("npm.cmd" if WINDOWS else "npm")
-    if not npm.is_file():
+    npm_cli = directory / ("node_modules/npm/bin/npm-cli.js" if WINDOWS else "../lib/node_modules/npm/bin/npm-cli.js")
+    if not npm_cli.is_file():
         raise RuntimeError("npm not found in selected Node installation")
+    npm = [str(node), str(npm_cli.resolve())]
+    env["npm_config_cache"] = str(CORE_DIR / "cache" / "flowio" / "npm-cache")
     def run(*args, check=True):
-        return subprocess.run([npm, *args], cwd=ROOT, env=env, check=check).returncode
+        return subprocess.run([*npm, *args], cwd=workspace, env=env, check=check).returncode
     node_version = subprocess.check_output([str(node), "--version"], text=True).strip()
-    npm_version = subprocess.check_output([npm, "--version"], cwd=ROOT, env=env, text=True).strip()
+    npm_version = subprocess.check_output([*npm, "--version"], cwd=workspace, env=env, text=True).strip()
     print(f"Node {node_version}; npm {npm_version}", flush=True)
     digest = hashlib.sha256()
     for name in ("package.json", "package-lock.json"):
         digest.update((ROOT / name).read_bytes())
     digest.update((node_version + npm_version + platform.platform() + platform.machine()).encode())
     fingerprint = digest.hexdigest()
-    stamp = ROOT / "node_modules" / ".flowio-build-fingerprint"
+    stamp = workspace / "node_modules" / ".flowio-build-fingerprint"
     suffix = ".cmd" if WINDOWS else ""
     if not stamp.is_file() or stamp.read_text().strip() != fingerprint or not all(
-        (ROOT / "node_modules" / ".bin" / (name + suffix)).is_file()
+        (workspace / "node_modules" / ".bin" / (name + suffix)).is_file()
         for name in ("vitest", "tsc", "esbuild")
     ):
-        run("ci", "--no-audit", "--no-fund")
+        print("Installing npm dependencies on local disk...", flush=True)
+        run("ci", "--no-audit", "--no-fund", "--prefer-offline")
         stamp.write_text(fingerprint + "\n")
+    else:
+        print("Reusing local npm dependencies", flush=True)
     if mode == "build":
+        print("Running unit tests and building bundle...", flush=True)
         run("test")
         run("run", "build")
+        output = ROOT / "dist"
+        output.mkdir(exist_ok=True)
+        for name in ("flowio-home-assistant-cards.js", "metafile.json"):
+            source = workspace / "dist" / name
+            if not source.is_file():
+                raise RuntimeError(f"Missing build output: {source}")
+            target = output / name
+            if not target.is_file() or source.read_bytes() != target.read_bytes():
+                temporary = target.with_name(target.name + ".tmp")
+                shutil.copy2(source, temporary)
+                temporary.replace(target)
+        print(f"Validated bundle available in {output}", flush=True)
     elif mode == "check":
         run("run", "check")
     elif mode == "test":
@@ -143,4 +195,9 @@ def main():
 
 
 if __name__ == "__main__":
-    sys.exit(main())
+    try:
+        sys.exit(main())
+    except KeyboardInterrupt:
+        sys.exit("Home Assistant build interrupted")
+    except (OSError, RuntimeError, subprocess.CalledProcessError) as error:
+        sys.exit(f"Home Assistant build failed: {error}")
