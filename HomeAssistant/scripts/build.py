@@ -136,13 +136,19 @@ def local_workspace():
 
 def main():
     mode = sys.argv[1] if len(sys.argv) > 1 else "build"
-    if mode not in ("build", "check", "test", "audit", "package", "release"):
-        raise SystemExit("Expected build, check, test, audit, package or release")
+    if mode not in ("build", "check", "test", "audit", "package", "release", "beta"):
+        raise SystemExit("Expected build, check, test, audit, package, release or beta")
     version = check_version()
     package = ROOT / "binary" / version
-    if mode == "release":
+    if mode in ("release", "beta"):
+        tag = "v" + version
+        if mode == "beta":
+            number = os.environ.get("FLOWIO_HA_BETA", "1")
+            if not number.isascii() or not number.isdecimal() or number.startswith("0"):
+                raise RuntimeError("FLOWIO_HA_BETA must be a positive integer")
+            tag += "-beta." + number
         subprocess.run([sys.executable, str(ROOT / "scripts" / "draft-release.py"),
-                        str(package), "v" + version], cwd=ROOT, check=True)
+                        str(package), tag], cwd=ROOT, check=True)
         return 0
     if mode == "package":
         tracked = subprocess.check_output(["git", "ls-files", "--", "binary/" + version + "/"], cwd=ROOT, text=True).strip()
