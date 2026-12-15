@@ -1,15 +1,19 @@
 import {html,nothing} from 'lit';
 import {FlowioPoolCard,FlowioPoolCardEditor} from './flowio-pool-card';
-import {normalizeConfig,DISPLAY_OPTIONS,configuredOperations,inlineOperations,type PoolConfig,type Hass} from './model';
+import {normalizeConfig,DISPLAY_OPTIONS,configuredOperations,inlineOperations,firmwareOperation,type PoolConfig,type Hass} from './model';
+import {TIMING_ITEMS} from './timing-model';
 const sections=[
  {id:'water-quality',title:'Qualité de l’eau',measurements:['ph','orp'],injections:['ph_injected','disinfection_injected'],setpoints:['ph_setpoint','orp_setpoint']},
  {id:'pressure',title:'Pression',measurements:['pressure']},
  {id:'temperatures',title:'Températures',measurements:['water_temperature','air_temperature']},
  {id:'chemical-tanks',title:'Cuves de traitement',measurements:[],tanks:['ph_tank','ph_tank_percent','disinfection_tank','disinfection_tank_percent'],operations:['refill_ph','refill_disinfection']}
+ ,
+ {id:'daily-timing',title:'Horaires et temps de marche',measurements:[],timing:[...DISPLAY_OPTIONS.timing],operations:['reset_filtration','reset_ph','reset_disinfection','timed_override']},
+ {id:'telemetry',title:'Valeurs et télémétrie',measurements:[],calculated_values:[...DISPLAY_OPTIONS.calculated_values],device_metrics:[...DISPLAY_OPTIONS.device_metrics],values_telemetry:true}
 ] as const;
 for(const section of sections){
  const tag='flowio-'+section.id+'-card';
- const defaults=()=>({...Object.fromEntries(Object.keys(DISPLAY_OPTIONS).map(key=>[key,[]])),values_telemetry:false,measurements:[...section.measurements],...('injections' in section?{injections:[...section.injections],setpoints:[...section.setpoints]}:{}),...('tanks' in section?{tanks:[...section.tanks],operations:[...section.operations]}:{})});
+ const defaults=()=>({...Object.fromEntries(Object.keys(DISPLAY_OPTIONS).map(key=>[key,[]])),values_telemetry:false,measurements:[...section.measurements],...('injections' in section?{injections:[...section.injections],setpoints:[...section.setpoints]}:{}),...('tanks' in section?{tanks:[...section.tanks],operations:[...section.operations]}:{}),...('timing' in section?{timing:[...section.timing],operations:[...section.operations]}:{}),...('calculated_values' in section?{calculated_values:[...section.calculated_values],device_metrics:[...section.device_metrics],values_telemetry:true}:{})});
  const config=(input:unknown)=>{const raw=input as Partial<PoolConfig>;const d=defaults();const supplied=raw.display??{};return {...normalizeConfig({...raw,display:{...d,...Object.fromEntries(Object.keys(d).filter(key=>Array.isArray((d as Record<string,unknown>)[key])&&((d as Record<string,unknown[]>)[key]).length).map(key=>[key,(supplied as Record<string,unknown>)[key]??(d as Record<string,unknown>)[key]]))}}),type:'custom:'+tag};};
  class Section extends FlowioPoolCard {
   static getConfigElement(){return document.createElement(tag+'-editor');}
@@ -17,6 +21,12 @@ for(const section of sections){
   setConfig(input:unknown){super.setConfig(config(input));}
   protected renderCard(c:PoolConfig,_h:Hass){
    const roles=c.display.measurements;
+   if(section.id==='telemetry')return html`<ha-card class=fio-card><div class=body><flowio-firmware-panel class=values-telemetry-panel .hass=${_h} .prefix=${c.entity_prefix} .calculatedValues=${c.display.calculated_values} .deviceMetrics=${c.display.device_metrics} .deviceSlot=${c.device_slot}></flowio-firmware-panel></div></ha-card>`;
+   if(section.id==='daily-timing'){
+    const d=c.display,treatment=this.treatment(),operations=configuredOperations(c,treatment),inline=inlineOperations(c,treatment),timingOperations=d.operations.filter(operation=>operation!=='reset_disinfection'||treatment!==undefined&&treatment!=='disabled');
+    const pumpTimes=[...new Set([...d.timing,...d.operations.flatMap(operation=>operation==='reset_filtration'?['filtration_runtime']:operation==='reset_ph'?['ph_runtime']:operation==='reset_disinfection'?['disinfection_runtime']:[]),...(d.operations.includes('timed_override')?['filtration_schedule']:[])])] as typeof TIMING_ITEMS[number][];
+    return html`<ha-card class=fio-card><div class=body>${this.error?html`<p class=warning role=alert>${this.error}</p>`:nothing}<section data-group=overview><flowio-timing .hass=${_h} .items=${pumpTimes} .prefix=${c.entity_prefix} .slots=${c.runtime_slots} .operations=${timingOperations} .showOverride=${d.operations.includes('timed_override')} .operationTargets=${{reset_disinfection:treatment&&treatment!=='disabled'?firmwareOperation(c,'reset_disinfection',treatment):undefined}} @flowio-operation=${(event:Event)=>this.runScheduledOperation(event)} @flowio-open-override=${()=>this.openTimedOverride()}></flowio-timing></section>${operations.length?html`<flowio-firmware-panel .hass=${_h} .prefix=${c.entity_prefix} .mqttTopic=${c.mqtt_topic??''} .deviceSlot=${c.device_slot} .operations=${operations} .inlineOperations=${inline}></flowio-firmware-panel>`:nothing}</div></ha-card>`;
+   }
    if(section.id==='chemical-tanks'){
     const treatment=this.treatment(),operations=configuredOperations(c,treatment),inline=inlineOperations(c,treatment);
     const tanks=(['ph_tank_percent','disinfection_tank_percent'] as const).filter(role=>c.display.tanks.includes(role)||c.display.tanks.includes(role==='ph_tank_percent'?'ph_tank':'disinfection_tank'));
