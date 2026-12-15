@@ -21,6 +21,11 @@ for(const [id,title,role] of equipment){
    if(typeof value!=='string'||(value&&!/^sensor\.[a-z0-9_]+$/.test(value)))throw new Error('Capteur invalide : '+key);
    extra[key]=value;
   }
+  if(role==='filtration'||role==='heater'){
+   const value=raw.setpoint_entity??'';
+   if(typeof value!=='string'||(value&&!/^(number|input_number)\.[a-z0-9_]+$/.test(value)))throw new Error('Entité de consigne invalide');
+   extra.setpoint_entity=value;
+  }
   return {...config,...extra,columns:1};
  };
  class Card extends FlowioEquipmentCard {
@@ -30,6 +35,8 @@ for(const [id,title,role] of equipment){
   render(){
    const base=super.render(),c=this.config as ReturnType<typeof normalize>|undefined;
    const entities=[...new Set(metrics[role].map(([key])=>(c as unknown as Record<string,string>|undefined)?.[key]).filter((id):id is string=>!!id))];
+   const setpoint=(c as unknown as Record<string,string>|undefined)?.setpoint_entity;
+   if(setpoint&&!entities.includes(setpoint))entities.push(setpoint);
    if(!entities.length)return base;
    if(!this.measures)this.measures=document.createElement('flowio-equipment-measurements-view') as EquipmentMeasurements;
    const key=JSON.stringify(entities);
@@ -48,7 +55,7 @@ for(const [id,title,role] of equipment){
  }
  class Editor extends FlowioEquipmentCardEditor {
   protected editorHelp(){const target=idFor(normalizeConfig({entity_prefix:this.config?.entity_prefix}),role);return `Entité Flow.io correspondant à cette carte : ${target}. Une autre entité compatible peut être sélectionnée. ${super.editorHelp()}`;}
-  protected extraSchema(){return [...super.extraSchema(),...metrics[role].map(([name,label])=>({name,label,selector:{entity:{domain:'sensor'}}}))];}
+  protected extraSchema(){return [...super.extraSchema(),...metrics[role].map(([name,label])=>({name,label,selector:{entity:{domain:'sensor'}}})),...((role==='filtration'||role==='heater')?[{name:'setpoint_entity',label:'Consigne facultative',selector:{entity:{domain:['number','input_number']}}}]:[])];}
   protected multipleEntities(){return false;}
   protected entityAllowed(id:string,_stem:string){return /^(switch|light|fan|input_boolean)\./.test(id);}
   protected normalizeConfig(input:unknown){return normalize(input);}
