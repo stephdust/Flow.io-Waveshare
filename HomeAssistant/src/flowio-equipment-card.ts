@@ -1,6 +1,6 @@
 import {html} from 'lit';
 import {FlowioPoolCard} from './flowio-pool-card';
-import {normalizeConfig,idFor,equipmentTargetRole,DISPLAY_OPTIONS,type PoolConfig,type Hass} from './model';
+import {normalizeConfig,idFor,DISPLAY_OPTIONS,type PoolConfig,type Hass} from './model';
 import {treatmentFromFirmware} from './modes-model';
 import { FlowioTileGridCard, FlowioTileGridEditor, normalizeTileGridConfig, type TileGridConfig } from './tile-grid';
 import { equipmentForced, forcedLabel } from './override-model';
@@ -30,7 +30,8 @@ export class FlowioEquipmentCard extends FlowioTileGridCard {
     if(!c||!h||c.presentation==='tiles')return super.render();
     const pool=normalizeConfig({title:c.title,entity_prefix:c.entity_prefix});
     const treatment=treatmentFromFirmware(h,c.entity_prefix);
-    const roles=DISPLAY_OPTIONS.equipment.filter(role=>c.entities.includes(idFor(pool,equipmentTargetRole(pool,role,treatment))));
+    const selected=(role:typeof DISPLAY_OPTIONS.equipment[number],entity:string)=>role==='disinfection_pump'?[idFor(pool,'disinfection_pump'),idFor(pool,'electrolyzer')].includes(entity):idFor(pool,role)===entity;
+    const roles=DISPLAY_OPTIONS.equipment.filter(role=>c.entities.some(entity=>selected(role,entity)));
     if(!this.controls)this.controls=document.createElement('flowio-equipment-controls-view') as EquipmentControls;
     const key=JSON.stringify([c,roles,treatment]);
     if(this.controlsConfigKey!==key){
@@ -38,7 +39,7 @@ export class FlowioEquipmentCard extends FlowioTileGridCard {
       this.controlsConfigKey=key;
     }
     this.controls.hass=h;
-    return html`${this.controls}${c.entities.some(id=>!roles.some(role=>idFor(pool,equipmentTargetRole(pool,role,treatment))===id))?html`<p class=message>Les autres entités restent accessibles dans la présentation Tuiles natives.</p>`:null}`;
+    return html`${this.controls}${c.entities.some(id=>!roles.some(role=>selected(role,id)))?html`<p class=message>Les autres entités restent accessibles dans la présentation Tuiles natives.</p>`:null}`;
   }
   protected tileForcedLabel(entity: string): string | undefined {
     return equipmentForced(this.hass, entity) ? forcedLabel(this.hass) : undefined;
