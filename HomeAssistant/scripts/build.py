@@ -108,7 +108,7 @@ def local_workspace():
     workspace.mkdir(parents=True, exist_ok=True)
     if workspace.resolve() == ROOT:
         raise RuntimeError("Build cache must be separate from source")
-    excluded = {"node_modules", ".git", "dist", "playwright-report", "test-results", "__pycache__", ".DS_Store"}
+    excluded = {"node_modules", ".git", "dist", "binary", "playwright-report", "test-results", "__pycache__", ".DS_Store"}
     def sync(source, destination):
         destination.mkdir(parents=True, exist_ok=True)
         entries = {p.name: p for p in source.iterdir() if p.name not in excluded}
@@ -139,12 +139,15 @@ def main():
     if mode not in ("build", "check", "test", "audit", "package", "release"):
         raise SystemExit("Expected build, check, test, audit, package or release")
     version = check_version()
-    package = ROOT / "dist" / "marketplace"
+    package = ROOT / "binary" / version
     if mode == "release":
         subprocess.run([sys.executable, str(ROOT / "scripts" / "draft-release.py"),
                         str(package), "v" + version], cwd=ROOT, check=True)
         return 0
     if mode == "package":
+        tracked = subprocess.check_output(["git", "ls-files", "--", "binary/" + version + "/"], cwd=ROOT, text=True).strip()
+        if tracked:
+            raise RuntimeError("Published package is tracked; refusing to overwrite it. Use a new version.")
         commit = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip()
         if subprocess.check_output(["git", "status", "--porcelain", "--untracked-files=no"], cwd=ROOT, text=True).strip():
             raise RuntimeError("Tracked source files must be clean")
@@ -202,7 +205,8 @@ def main():
                      "THIRD_PARTY_NOTICES.txt", "LICENSE", "package-lock.json", "RELEASE_NOTES.md")
             if subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip() != commit or subprocess.check_output(["git", "status", "--porcelain", "--untracked-files=no"], cwd=ROOT, text=True).strip():
                 raise RuntimeError("Source changed during packaging")
-            with tempfile.TemporaryDirectory(dir=output) as temp:
+            package.parent.mkdir(exist_ok=True)
+            with tempfile.TemporaryDirectory(dir=package.parent) as temp:
                 staging = Path(temp) / "marketplace"
                 staging.mkdir()
                 for name in names:
@@ -213,7 +217,7 @@ def main():
                 if package.exists():
                     shutil.rmtree(package)
                 staging.rename(package)
-            print(f"Marketplace package available in {package}", flush=True)
+            print(f"Local and Marketplace package available in {package}", flush=True)
     elif mode == "check":
         run("run", "check")
     elif mode == "test":
