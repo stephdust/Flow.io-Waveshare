@@ -71,6 +71,7 @@ export abstract class FlowioTileGridCard extends LitElement {
 
   protected abstract normalizeConfig(input: unknown): TileGridConfig;
 
+  protected tileIconAction(_entity:string):string {return 'toggle';}
   protected tileForcedLabel(_entity: string): string | undefined { return undefined; }
 
   setConfig(input: unknown) {
@@ -141,7 +142,7 @@ export abstract class FlowioTileGridCard extends LitElement {
       this.overlays = [];
       this.tiles = config.entities.map(entity => {
         const raw = entityName(entity, this.hass?.states[entity]);
-        const tileConfig: Record<string, unknown> = { type: 'tile', entity, hide_state: false, icon_tap_action: { action: 'toggle' }, tap_action: { action: 'more-info' } };
+        const tileConfig: Record<string, unknown> = { type: 'tile', entity, hide_state: false, icon_tap_action: { action: this.tileIconAction(entity) }, tap_action: { action: 'more-info' } };
         const stripped = displayName(raw, prefix);
         if (stripped !== raw) tileConfig.name = stripped;
         const card = helpers.createCardElement(tileConfig);
@@ -226,6 +227,7 @@ export abstract class FlowioTileGridEditor extends LitElement {
   }
 
   protected entityAllowed(id:string,stem:string):boolean {return id.startsWith(`switch.${stem}`);}
+  protected editorHelp():string {return 'Tuiles standard Home Assistant : cliquer sur l’icône bascule l’entité, cliquer ailleurs ouvre l’entité.';}
   protected multipleEntities():boolean {return true;}
   private options(): { value: string; label: string }[] {
     if (!this.hass) return [];
@@ -248,7 +250,7 @@ export abstract class FlowioTileGridEditor extends LitElement {
     const prefix = this.config.name_prefix || commonEntityPrefix(this.config.entities, this.hass.states);
     const items = orderItems(this.config.entities, this.hass.states, prefix);
     const computeLabel = (field: { name: string }) => labels[field.name] ?? field.name;
-    return html`<p>Tuiles standard Home Assistant : cliquer sur l’icône bascule l’entité, cliquer ailleurs ouvre l’entité.</p>${this.error ? html`<p role=alert>${this.error}</p>` : nothing}<ha-form .hass=${this.hass} .data=${this.config} .schema=${schema} .computeLabel=${computeLabel} @value-changed=${this.changed}></ha-form><flowio-order-list .items=${items} @order-changed=${(event: CustomEvent) => this.reorder(event.detail.order)}></flowio-order-list><ha-form .hass=${this.hass} .data=${this.multipleEntities()?this.config:{...this.config,entities:this.config.entities[0]??''}} .schema=${entitySchema} .computeLabel=${computeLabel} @value-changed=${this.changed}></ha-form>`;
+    return html`<p>${this.editorHelp()}</p>${this.error ? html`<p role=alert>${this.error}</p>` : nothing}<ha-form .hass=${this.hass} .data=${this.config} .schema=${schema} .computeLabel=${computeLabel} @value-changed=${this.changed}></ha-form><flowio-order-list .items=${items} @order-changed=${(event: CustomEvent) => this.reorder(event.detail.order)}></flowio-order-list><ha-form .hass=${this.hass} .data=${this.multipleEntities()?this.config:{...this.config,entities:this.config.entities[0]??''}} .schema=${entitySchema} .computeLabel=${computeLabel} @value-changed=${this.changed}></ha-form>`;
   }
 
   static styles = css`:host{display:block}p{color:var(--secondary-text-color);line-height:1.5}p[role=alert]{color:var(--error-color)}`;
