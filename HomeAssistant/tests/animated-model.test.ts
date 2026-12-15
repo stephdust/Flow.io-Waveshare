@@ -30,3 +30,14 @@ it('discovers optional equipment independently',()=>{
  expect(modules.map(m=>m.kind)).toEqual(['heater','robot','lighting']);
  expect(modules[0].temperature_entity).toBe('sensor.pool_io_wat_tmp');
 });
+
+import { commandTarget, setpointTarget } from '../src/animated/core/model';
+it('requires opt-in and available command entities',()=>{
+ const hass={states:{'switch.pump':{state:'off',attributes:{}},'number.speed':{state:'1200',attributes:{min:500,max:3000,step:100}}},callService:async()=>undefined};
+ const m=normalizeAnimated({modules:[{kind:'filtration',state_entity:'switch.pump',setpoint_entity:'number.speed'}]}).modules[0];
+ expect(commandTarget(hass,m)).toBeUndefined();
+ expect(setpointTarget(hass,m)).toBeUndefined();
+ expect(commandTarget(hass,{...m,control:true})).toEqual({id:'switch.pump',domain:'switch'});
+ expect(commandTarget(hass,{...m,control:true,command_entity:'switch.absent'})).toBeUndefined();
+ expect(setpointTarget(hass,{...m,control:true})?.value).toBe(1200);
+});
