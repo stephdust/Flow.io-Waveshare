@@ -363,3 +363,7 @@ Voir [procédure de release](docs/RELEASE.md) et [notes 0.3.3](docs/releases/v0.
 ## Licence
 
 Le code du projet est distribué sous [licence MIT](LICENSE). Les dépendances conservent leurs propres licences. La préparation de release copie leurs mentions depuis les paquets effectivement inclus dans le build et les joint au bundle.
+
+### Marketplace packaging and draft release
+
+From the repository root, run `pio run -e homeassistant -t package` to build and validate the frontend and generate `HomeAssistant/dist/marketplace/`. Tracked files must be clean. The package records the exact source commit and SHA-256 checksums. `pio run -e homeassistant -t release` uses authenticated GitHub CLI to create a draft only, from that same commit; it refuses existing tags. Review and integrate the common firmware release assets before publishing. No firmware compilation is performed by either target.
