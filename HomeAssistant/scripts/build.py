@@ -11,6 +11,7 @@ import json
 import tarfile
 import zipfile
 import tempfile
+from check_version import check_version
 
 ROOT = Path(__file__).resolve().parents[1]
 MAJOR = (ROOT / ".nvmrc").read_text().strip().lstrip("v")
@@ -137,6 +138,7 @@ def main():
     mode = sys.argv[1] if len(sys.argv) > 1 else "build"
     if mode not in ("build", "check", "test", "audit"):
         raise SystemExit("Expected build, check, test or audit")
+    check_version()
     workspace = local_workspace()
     directory = runtime()
     node = directory / ("node.exe" if WINDOWS else "node")
