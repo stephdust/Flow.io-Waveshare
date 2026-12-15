@@ -300,3 +300,5 @@ Pompe désinfectant et électrolyseur mutuellement exclusifs : conserver la cart
 - Audit Équipements : les deux représentations utilisent désormais l'ordre choisi dans l'éditeur, sans doublon du rôle désinfection. Le composant de commandes reprend le même rendu control() que la section extraite. La CI 49616698330 était encore en cours au contrôle ; conserver la section redondante jusqu'à validation. Vérifier également les paramètres visuels originaux avant suppression.
 
 - Contrôle visuel du code Équipements : les paramètres visuals originaux sont propres aux mesures et jauges, non aux commandes ; la présentation commandes hérite des styles et du rendu control() originaux. Contrôle du rendu réel et des transitions encore requis. Aucun doublon supprimé à cette étape.
+
+- Validation ciblée : extraction sans changement de logique du modèle de sélection des tuiles Équipements ; six tests Vitest ajoutés (chlore/brome, oxygène, électrolyse, désactivé, inconnu, absence HA), vérifiant aussi la déduplication et l'ordre. Résultats CI à contrôler. Les tests navigateur restent conservés.
