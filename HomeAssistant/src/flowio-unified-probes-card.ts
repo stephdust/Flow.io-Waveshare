@@ -18,7 +18,7 @@ class UnifiedProbes extends LitElement {
  getCardSize(){return this.config?.presentation==='individual'?3:4;}
  render(){
   const c=this.config;if(!c)return nothing;
-  const tag=c.presentation==='individual'?'flowio-probe-card':'flowio-probes-collective-view';
+  const tag=c.presentation==='individual'?'flowio-probe-individual-view':'flowio-probes-collective-view';
   const config=c[c.presentation],key=JSON.stringify(config);
   if(this.child?.localName!==tag){this.child=document.createElement(tag) as Child;this.key='';}
   if(this.key!==key){this.child.setConfig(config);this.key=key;}
@@ -44,7 +44,7 @@ class UnifiedProbesEditor extends LitElement {
  }
  render(){
   const c=this.config;if(!c||!this.hass)return nothing;
-  const tag=c.presentation==='individual'?'flowio-probe-card-editor':'flowio-probes-collective-editor';
+  const tag=c.presentation==='individual'?'flowio-probe-individual-editor':'flowio-probes-collective-editor';
   const config=c[c.presentation],key=JSON.stringify(config);
   if(this.child?.localName!==tag){this.child=document.createElement(tag) as Child;this.key='';}
   if(this.key!==key){this.child.setConfig(config);this.key=key;}
