@@ -83,10 +83,8 @@ class FlowioAnimEditor extends LitElement {
     ${(this.fixedKind?[]:Object.keys(MODULE_TITLES) as ModuleConfig["kind"][]).map(kind=>html`<button @click=${()=>this.commit({modules:[...this.config!.modules,...normalizeAnimated({modules:[{kind}]}).modules]})}>Ajouter ${MODULE_TITLES[kind]}</button>`)}`;}
   static styles=css`label{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:8px 0}select,input{max-width:100%;color:var(--primary-text-color);background:var(--card-background-color)}ha-entity-picker{display:block;width:100%}.discovery{display:flex;flex-direction:column;gap:4px}.discovery label{margin:2px 0}fieldset{margin:12px 0;border:1px solid var(--divider-color);min-width:0}button{padding:8px}`;
 }
-customElements.define('flowio-anim-card',FlowioAnimCard);
-customElements.define('flowio-anim-card-editor',FlowioAnimEditor);
 const w=window as unknown as {customCards?:Array<Record<string,unknown>>};
-(w.customCards??=[]).push({type:'flowio-anim-card',name:'Flow.io Anim',description:'Modules animés configurables'});
+w.customCards??=[];
 
 for(const kind of Object.keys(MODULE_TITLES) as ModuleKind[]){
  const tag=`flowio-${kind}-anim-card`;
@@ -94,5 +92,5 @@ for(const kind of Object.keys(MODULE_TITLES) as ModuleKind[]){
  class SingleEditor extends FlowioAnimEditor {protected static fixedKind=kind;}
  customElements.define(tag,SingleCard);
  customElements.define(tag+'-editor',SingleEditor);
- w.customCards!.push({type:tag,name:'Flow.io '+MODULE_TITLES[kind]+' Anim',description:'Équipement animé indépendant',preview:true});
+ w.customCards!.push({type:tag,name:'Flow.io '+MODULE_TITLES[kind],description:'Équipement animé indépendant',preview:true});
 }
