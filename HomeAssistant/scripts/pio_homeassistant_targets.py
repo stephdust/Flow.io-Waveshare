@@ -1,16 +1,17 @@
 """Independent PlatformIO entry points for the Home Assistant frontend."""
 from pathlib import Path
 import subprocess
+import sys
 
 Import("env")
 
 ROOT = Path(env.subst("$PROJECT_DIR")).resolve()
-SCRIPT = ROOT / "HomeAssistant" / "scripts" / "build.sh"
+SCRIPT = ROOT / "HomeAssistant" / "scripts" / "build.py"
 
 
 def run_mode(mode):
     def action(source, target, env):
-        subprocess.run(["bash", str(SCRIPT), mode], cwd=str(ROOT), check=True)
+        subprocess.run([sys.executable, str(SCRIPT), mode], cwd=str(ROOT), check=True)
     return action
 
 
