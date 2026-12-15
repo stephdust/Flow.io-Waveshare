@@ -71,6 +71,7 @@ export abstract class FlowioTileGridCard extends LitElement {
 
   protected abstract normalizeConfig(input: unknown): TileGridConfig;
 
+  protected tileEntities(config:TileGridConfig):string[] {return config.entities;}
   protected tileIconAction(_entity:string):string {return 'toggle';}
   protected tileForcedLabel(_entity: string): string | undefined { return undefined; }
 
@@ -90,7 +91,8 @@ export abstract class FlowioTileGridCard extends LitElement {
   private mount() {
     const grid = this.renderRoot.querySelector<HTMLElement>('.grid');
     if (!grid) return;
-    const entities = this.config?.entities ?? [];
+    const entities = this.config ? this.tileEntities(this.config) : [];
+    if(this.config && this.key!==JSON.stringify({columns:this.config.columns,entities,name_prefix:this.config.name_prefix})){grid.replaceChildren();return;}
     const slots = this.tiles.map((tile, index) => {
       let slot = this.slots[index];
       if (!slot) {
@@ -127,7 +129,8 @@ export abstract class FlowioTileGridCard extends LitElement {
   protected async syncTiles() {
     const config = this.config;
     if (!config) return;
-    const key = JSON.stringify({ columns: config.columns, entities: config.entities, name_prefix: config.name_prefix });
+    const entities=this.tileEntities(config);
+    const key = JSON.stringify({ columns: config.columns, entities, name_prefix: config.name_prefix });
     if (key === this.key && this.synced) { this.mount(); return; }
     if (this.loading) return;
     this.loading = true;
@@ -137,10 +140,10 @@ export abstract class FlowioTileGridCard extends LitElement {
       if (!load) throw new Error('Helpers Home Assistant indisponibles');
       const helpers = await load();
       if (token !== this.generation || !this.isConnected) return;
-      const prefix = config.name_prefix || commonEntityPrefix(config.entities, this.hass?.states);
+      const prefix = config.name_prefix || commonEntityPrefix(entities, this.hass?.states);
       this.slots = [];
       this.overlays = [];
-      this.tiles = config.entities.map(entity => {
+      this.tiles = entities.map(entity => {
         const raw = entityName(entity, this.hass?.states[entity]);
         const tileConfig: Record<string, unknown> = { type: 'tile', entity, hide_state: false, icon_tap_action: { action: this.tileIconAction(entity) }, tap_action: { action: 'more-info' } };
         const stripped = displayName(raw, prefix);
