@@ -1,12 +1,40 @@
+import {html} from 'lit';
+import {FlowioPoolCard} from './flowio-pool-card';
+import {normalizeConfig,idFor,equipmentTargetRole,DISPLAY_OPTIONS,type PoolConfig,type Hass} from './model';
+import {treatmentFromFirmware} from './modes-model';
 import { FlowioTileGridCard, FlowioTileGridEditor, normalizeTileGridConfig, type TileGridConfig } from './tile-grid';
 import { equipmentForced, forcedLabel } from './override-model';
 
-export function normalizeEquipmentConfig(input: unknown): TileGridConfig {
-  return normalizeTileGridConfig(input, 'custom:flowio-equipment-card', 'Équipements');
+export type EquipmentConfig=TileGridConfig & {presentation:'tiles'|'controls'};
+export function normalizeEquipmentConfig(input: unknown,type='custom:flowio-equipment-card',title='Équipements'): EquipmentConfig {
+  const base=normalizeTileGridConfig(input,type,title);
+  const presentation=(input as Record<string,unknown>).presentation??'tiles';
+  if(presentation!=='tiles'&&presentation!=='controls')throw new Error('Présentation invalide');
+  return {...base,presentation};
 }
+class EquipmentControls extends FlowioPoolCard {
+  protected renderCard(c:PoolConfig,_h:Hass){
+    return html`<ha-card class=fio-card><div class=body>${this.error?html`<p class=warning role=alert>${this.error}</p>`:null}<section class=operations-pane><section class=equipment-pane>${this.heading('mdi:tune-variant',c.title)}<div class=equipment-grid>${c.display.equipment.map(role=>this.control(role))}</div></section></section></div></ha-card>`;
+  }
+}
+customElements.define('flowio-equipment-controls-view',EquipmentControls);
+
 
 export class FlowioEquipmentCard extends FlowioTileGridCard {
   protected normalizeConfig(input: unknown): TileGridConfig { return normalizeEquipmentConfig(input); }
+  private controls?:EquipmentControls;
+  protected async syncTiles(){if((this.config as EquipmentConfig|undefined)?.presentation!=='controls')await super.syncTiles();}
+  render(){
+    const c=this.config as EquipmentConfig|undefined,h=this.hass;
+    if(!c||!h||c.presentation==='tiles')return super.render();
+    const pool=normalizeConfig({title:c.title,entity_prefix:c.entity_prefix});
+    const treatment=treatmentFromFirmware(h,c.entity_prefix);
+    const roles=DISPLAY_OPTIONS.equipment.filter(role=>c.entities.includes(idFor(pool,equipmentTargetRole(pool,role,treatment))));
+    if(!this.controls)this.controls=document.createElement('flowio-equipment-controls-view') as EquipmentControls;
+    this.controls.setConfig({...pool,display:{...pool.display,equipment:roles}});
+    this.controls.hass=h;
+    return html`${this.controls}${c.entities.some(id=>!roles.some(role=>idFor(pool,equipmentTargetRole(pool,role,treatment))===id))?html`<p class=message>Les autres entités restent accessibles dans la présentation Tuiles natives.</p>`:null}`;
+  }
   protected tileForcedLabel(entity: string): string | undefined {
     return equipmentForced(this.hass, entity) ? forcedLabel(this.hass) : undefined;
   }
@@ -15,6 +43,7 @@ export class FlowioEquipmentCard extends FlowioTileGridCard {
 }
 
 export class FlowioEquipmentCardEditor extends FlowioTileGridEditor {
+  protected extraSchema(){return [{name:'presentation',label:'Présentation',selector:{select:{options:[{value:'tiles',label:'Tuiles natives'},{value:'controls',label:'Commandes et confirmations'}]}}}];}
   protected normalizeConfig(input: unknown): TileGridConfig { return normalizeEquipmentConfig(input); }
 }
 
