@@ -277,3 +277,6 @@ Relire les consignes avant chaque action : zéro liberté d'interprétation, con
 
 ### Modes : décision utilisateur
 Deux présentations originales dans une seule carte Modes, choix exclusif dans l'éditeur HA, validé par utilisateur. Tuiles natives par défaut (compatibilité originale), commandes avec confirmations via composant original flowio-modes. Entités complémentaires accessibles en tuiles. Commits 39de3f96 et e1c5fa8e. Tests et migration des scénarios navigateur encore ouverts.
+
+### Équipements : décision utilisateur
+Décision validée : une seule carte collective Équipements avec deux représentations exclusives sélectionnables dans l'éditeur HA (tuiles natives par défaut ou commandes originales avec confirmations). Appliquer le même choix aux huit cartes individuelles demandées. Conserver à l'identique le design, les commandes, les confirmations, les animations de forçage et les sécurités originales, notamment l'adaptation automatique de la commande désinfectant au traitement actif (électrolyseur notamment). Ne supprimer la carte redondante Commandes équipements qu'après transfert intégral et contrôle de ses fonctionnalités. Aucun changement de comportement non autorisé. État : décision validée, code original inspecté, intégration et tests encore à réaliser ; aucune suppression ni publication bêta à ce stade.
