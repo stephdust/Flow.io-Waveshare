@@ -14,6 +14,13 @@ Dernière mise à jour : 2026-12-15.
 - Séparer modèle, éditeur et graphismes ; SVG provisoires, embellissement 3D ultérieur.
 - Ne jamais inventer une mesure ni assimiler un état inconnu à OFF ; Flow.io reste responsable des protections.
 
+## Distribution Marketplace
+
+- Dépôt unique : `stephdust/Flow.io-Waveshare` ; aucun dépôt de distribution supplémentaire.
+- Numérotation commune Flow.io / HA au format AAAA.MM.JJ ; versions RemoteDisplay et TFT inchangées.
+- Release commune, compilations indépendantes ; conserver les binaires et manifestes OTA inchangés si seuls les composants HA évoluent, sous réserve de validation du contrat de version OTA.
+- Ne pas publier de release ni modifier la version firmware avant audit de compatibilité et validation.
+
 ## Compilation et validation
 
 | Action | État | Preuve / référence |
@@ -48,7 +55,11 @@ Commits : 61174b4d, a30211c7, a3934756, ac46c575, a233379e.
 - [ ] PAC, robot, dosage pH, désinfection (pompe ou électrolyseur), éclairage, remplissage.
 - [ ] Sondes, énergie, alertes, modes ; instances multiples.
 - [ ] Graphismes 3D et cohérence visuelle Nextion Anim (reportés).
-- [ ] Intégration HACS et documentation utilisateur.
+- [x] Métadonnées Marketplace à la racine (`hacs.json`).
+- [ ] Auditer la sélection des releases OTA et Marketplace avant publication.
+- [ ] Aligner package.json et lockfile HA sur la version Flow.io effective.
+- [ ] Intégrer le bundle HA et ses notices à la release commune, sans écraser les assets OTA.
+- [ ] Valider installation et mise à jour Marketplace.
 - [ ] Tests de non-régression des cartes existantes et configurations variées.
 - [ ] Validation utilisateur avant fusion vers dev.
 
