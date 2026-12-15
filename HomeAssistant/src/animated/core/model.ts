@@ -1,4 +1,5 @@
 import type { Hass } from '../../model';
+import { entityId } from '../../entities';
 
 export interface ModuleConfig {
   kind: 'filtration';
@@ -41,4 +42,19 @@ export function measurement(hass: Hass | undefined, id: string): string {
   if (!entity || !entity.state.trim() || !Number.isFinite(Number(entity.state))) return '—';
   const unit = entity.attributes.unit_of_measurement;
   return entity.state + (typeof unit === 'string' && unit ? ' '+unit : '');
+}
+
+/** Discover canonical Flow.io filtration bindings without guessing telemetry roles. */
+export function discoverFiltration(hass?: Pick<Hass, 'states'>): ModuleConfig[] {
+  const states = hass?.states ?? {};
+  return Object.keys(states).sort().flatMap(id => {
+    const match = /^switch\.(?:(.+)_)?io_flt_pmp$/.exec(id);
+    if (!match) return [];
+    const prefix = match[1] ?? '';
+    if (entityId(prefix, 'filtration') !== id) return [];
+    const pressure = entityId(prefix, 'pressure');
+    return [{...normalizeAnimated({}).modules[0],
+      title: prefix ? 'Filtration · ' + prefix : 'Filtration',
+      state_entity: id, pressure_entity: states[pressure] ? pressure : ''}];
+  });
 }
