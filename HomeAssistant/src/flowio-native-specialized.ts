@@ -7,6 +7,10 @@ const definitions=[
  ['setpoints','Consignes',['number','input_number','select','input_select','climate']],
  ['weather','Météo',['weather','sensor']],
  ['maintenance','Maintenance',['sensor','binary_sensor','calendar','todo','input_datetime']],
+ ['water-meter','Compteur eau',['sensor']],
+ ['energy-meter','Compteur énergie',['sensor']],
+ ['consumption-statistics','Statistiques de consommation',['sensor']],
+ ['connectivity','Connectivité',['sensor','binary_sensor','device_tracker']],
  ['updates','Mises à jour',['update','sensor','binary_sensor']]
 ] as const;
 for(const [id,title,domains] of definitions){
