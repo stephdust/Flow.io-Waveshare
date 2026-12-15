@@ -21,5 +21,15 @@ if [[ ! -f "$stamp" ]] || [[ "$(cat "$stamp")" != "$fingerprint" ]] || [[ ! -x n
   npm ci --no-audit --no-fund
   printf '%s\n' "$fingerprint" > "$stamp"
 fi
-npm test
-npm run build
+case "${1:-build}" in
+  build) npm test; npm run build ;;
+  check) npm run check ;;
+  test) npm test ;;
+  audit)
+    status=0
+    npm audit || status=$?
+    npm audit --omit=dev || status=$?
+    exit "$status"
+    ;;
+  *) echo "Usage: $0 [build|check|test|audit]" >&2; exit 2 ;;
+esac
