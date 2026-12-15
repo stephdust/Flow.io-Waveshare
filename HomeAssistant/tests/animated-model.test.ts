@@ -14,3 +14,11 @@ describe('animated modules',()=>{
     expect(()=>normalizeAnimated({modules:[{kind:'filtration',state_entity:'invalid'}]})).toThrow();
   });
 });
+
+import { discoverFiltration } from '../src/animated/core/model';
+
+it('discovers separate installations without guessing speed or flow', () => {
+  const entity = {state:'on', attributes:{}};
+  const modules = discoverFiltration({states:{'switch.pool_a_io_flt_pmp':entity,'sensor.pool_a_io_psi':entity,'switch.pool_b_io_flt_pmp':entity,'sensor.other_io_psi':entity}});
+  expect(modules.map(m=>[m.state_entity,m.pressure_entity,m.rpm_entity,m.flow_entity])).toEqual([['switch.pool_a_io_flt_pmp','sensor.pool_a_io_psi','',''],['switch.pool_b_io_flt_pmp','','','']]);
+});
