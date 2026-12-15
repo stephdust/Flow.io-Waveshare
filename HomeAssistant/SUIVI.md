@@ -271,3 +271,6 @@ Les huit équipements individuels et onze cartes spécialisées sont désormais 
 
 ### Mutualisation en cours
 Connectivité intégrée à État système ; Modes et stratégie intégré à Modes. Validation et suppression des répétitions internes encore nécessaires. Pour les équipements sensibles, la tuile canonique ouvre provisoirement le détail au lieu de basculer directement ; les commandes sécurisées originales restent présentes dans Commandes équipements jusqu'à intégration et validation. Ne pas considérer le doublon équipements comme résolu.
+
+### Consignes impératives avant chaque action
+Relire les consignes avant chaque action : zéro liberté d'interprétation, conserver exactement le design, les fonctions et comportements de Christophe, intégrer toutes les cartes demandées, supprimer uniquement les véritables doublons sans perte, demander accord en cas de doute, actualiser le suivi et répéter les audits jusqu'à clôture. La modification non demandée du clic sur les équipements (89203811) est annulée ; le comportement natif original est rétabli. Les commandes originales avec confirmation restent inchangées.
