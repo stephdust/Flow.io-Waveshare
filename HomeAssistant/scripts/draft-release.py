@@ -54,7 +54,7 @@ def main():
         raise SystemExit("A release or draft already exists. Refusing automatic replacement; review the existing draft first.")
     subprocess.run(["gh", "release", "create", tag, "--repo", repo,
                     "--target", commit, "--draft", "--latest=false",
-                    * (["--prerelease"] if beta else []),
+                    # Test tags remain normal releases for Marketplace compatibility.
                     "--title", "Flow.io " + tag.removeprefix("v"),
                     "--notes-file", str(package / "RELEASE_NOTES.md"),
                     *[str(package / name) for name in FILES]], cwd=ROOT, check=True)
