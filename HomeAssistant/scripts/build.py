@@ -14,7 +14,7 @@ import tempfile
 
 ROOT = Path(__file__).resolve().parents[1]
 MAJOR = (ROOT / ".nvmrc").read_text().strip().lstrip("v")
-CACHE = ROOT.parent / ".pio" / "homeassistant-node"
+CACHE = Path(os.environ.get("LOCALAPPDATA", str(Path.home() / ".cache")) if os.name == "nt" else os.environ.get("XDG_CACHE_HOME", str(Path.home() / ".cache"))) / "flowio" / "homeassistant-node"
 WINDOWS = os.name == "nt"
 
 
@@ -33,6 +33,14 @@ def runtime():
     current = shutil.which(executable)
     if compatible(current):
         return Path(current).resolve().parent
+    nvm = Path(os.environ.get("NVM_DIR", str(Path.home() / ".nvm")))
+    candidates = list(nvm.glob("versions/node/v" + MAJOR + ".*/bin/node"))
+    if WINDOWS and os.environ.get("NVM_HOME"):
+        candidates.extend(Path(os.environ["NVM_HOME"]).glob("v" + MAJOR + ".*/node.exe"))
+    for node in sorted(candidates, reverse=True):
+        if compatible(node):
+            print(f"Reusing installed Node: {node}", flush=True)
+            return node.parent
     for node in sorted(CACHE.glob("*/" + ("node.exe" if WINDOWS else "bin/node")), reverse=True):
         if compatible(node):
             return node.parent
@@ -51,6 +59,7 @@ def runtime():
     with tempfile.TemporaryDirectory(dir=CACHE) as temporary:
         temp = Path(temporary)
         archive = temp / filename
+        print(f"Downloading {filename} into {CACHE}", flush=True)
         with urllib.request.urlopen(base + version + "/" + filename, timeout=120) as response, archive.open("wb") as out:
             shutil.copyfileobj(response, out)
         with urllib.request.urlopen(base + version + "/SHASUMS256.txt", timeout=60) as response:
@@ -58,6 +67,7 @@ def runtime():
         expected = next(line.split()[0] for line in sums if line.split()[-1] == filename)
         if hashlib.sha256(archive.read_bytes()).hexdigest() != expected:
             raise RuntimeError("Node archive checksum mismatch")
+        print("SHA-256 verified; extracting Node runtime", flush=True)
         if WINDOWS:
             with zipfile.ZipFile(archive) as z:
                 z.extractall(temp)
@@ -72,7 +82,10 @@ def runtime():
                         link = ((destination.parent if member.issym() else temp) / member.linkname).resolve()
                         if not link.is_relative_to(temp.resolve()):
                             raise RuntimeError("Unsafe archive link")
-                t.extractall(temp)
+                if hasattr(tarfile, "data_filter"):
+                    t.extractall(temp, filter="data")
+                else:
+                    t.extractall(temp)
         (temp / stem).rename(CACHE / stem)
     return CACHE / stem / ("" if WINDOWS else "bin")
 
@@ -84,9 +97,9 @@ def main():
     directory = runtime()
     node = directory / ("node.exe" if WINDOWS else "node")
     env = dict(os.environ, PATH=str(directory) + os.pathsep + os.environ.get("PATH", ""))
-    npm = shutil.which("npm.cmd" if WINDOWS else "npm", path=env["PATH"])
-    if not npm:
-        raise RuntimeError("npm not found")
+    npm = directory / ("npm.cmd" if WINDOWS else "npm")
+    if not npm.is_file():
+        raise RuntimeError("npm not found in selected Node installation")
     def run(*args, check=True):
         return subprocess.run([npm, *args], cwd=ROOT, env=env, check=check).returncode
     node_version = subprocess.check_output([str(node), "--version"], text=True).strip()
