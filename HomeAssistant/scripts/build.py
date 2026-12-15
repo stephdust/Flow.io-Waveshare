@@ -14,7 +14,10 @@ import tempfile
 
 ROOT = Path(__file__).resolve().parents[1]
 MAJOR = (ROOT / ".nvmrc").read_text().strip().lstrip("v")
-CACHE = Path(os.environ.get("LOCALAPPDATA", str(Path.home() / ".cache")) if os.name == "nt" else os.environ.get("XDG_CACHE_HOME", str(Path.home() / ".cache"))) / "flowio" / "homeassistant-node"
+# Keep manually managed tools separate from PlatformIO's package manager.
+CORE_DIR = Path(os.environ.get("PLATFORMIO_CORE_DIR", str(Path.home() / ".platformio"))).expanduser()
+CACHE = CORE_DIR / "cache" / "flowio" / "homeassistant-node"
+LEGACY_CACHE = Path(os.environ.get("LOCALAPPDATA", str(Path.home() / ".cache")) if os.name == "nt" else os.environ.get("XDG_CACHE_HOME", str(Path.home() / ".cache"))) / "flowio" / "homeassistant-node"
 WINDOWS = os.name == "nt"
 
 
@@ -41,9 +44,11 @@ def runtime():
         if compatible(node):
             print(f"Reusing installed Node: {node}", flush=True)
             return node.parent
-    for node in sorted(CACHE.glob("*/" + ("node.exe" if WINDOWS else "bin/node")), reverse=True):
-        if compatible(node):
-            return node.parent
+    for cache in (CACHE, LEGACY_CACHE, ROOT.parent / ".pio" / "homeassistant-node"):
+        for node in sorted(cache.glob("*/" + ("node.exe" if WINDOWS else "bin/node")), reverse=True):
+            if compatible(node):
+                print(f"Reusing cached Node: {node}", flush=True)
+                return node.parent
     system = {"Linux": "linux", "Darwin": "darwin", "Windows": "win"}.get(platform.system())
     arch = {"x86_64": "x64", "amd64": "x64", "aarch64": "arm64", "arm64": "arm64"}.get(platform.machine().lower())
     if not system or not arch:
@@ -86,7 +91,12 @@ def runtime():
                     t.extractall(temp, filter="data")
                 else:
                     t.extractall(temp)
-        (temp / stem).rename(CACHE / stem)
+        try:
+            (temp / stem).rename(CACHE / stem)
+        except OSError:
+            # Another clone may have installed the same runtime concurrently.
+            if not compatible(CACHE / stem / ("node.exe" if WINDOWS else "bin/node")):
+                raise
     return CACHE / stem / ("" if WINDOWS else "bin")
 
 
