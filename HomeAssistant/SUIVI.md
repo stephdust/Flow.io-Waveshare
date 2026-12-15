@@ -172,3 +172,9 @@ Contraintes : dépôt GitHub unique, version commune Flow.io/HA, aucun propriét
 - binary/ ignoré par défaut et exclu du cache source ; snapshots validés peuvent être force-ajoutés volontairement. Le packaging refuse d'écraser une version suivie par Git.
 - README : installation locale via /config/www/flowio/ et ressource module /local/flowio/flowio-home-assistant-cards.js.
 - Le brouillon existant reste inchangé. Nouvelle destination et installation locale à valider ; ne pas relancer release sur le brouillon existant.
+
+### Validation du paquet local versionné
+
+- Linux, commit b250f02f : package SUCCESS 11,497 s, 143/143 tests, 26 fichiers, TypeScript OK, esbuild 122 ms.
+- HomeAssistant/binary/2026.12.15 : sept fichiers présents, total affiché 984 Kio ; six vérifications SHA-256 OK ; git status propre.
+- Installation locale réelle et Marketplace restent à valider. Le brouillon GitHub antérieur n'a pas été modifié ; ses métadonnées et empreintes ne sont pas nécessairement identiques au nouveau paquet local (commit et date de fabrication différents). Protection des snapshots suivis et nouvelles cibles Windows/macOS non testées.
