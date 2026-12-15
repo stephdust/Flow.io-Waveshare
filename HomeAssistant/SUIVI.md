@@ -254,3 +254,5 @@ Contraintes : dépôt GitHub unique, version commune Flow.io/HA, aucun propriét
 - Catalogue original restauré, puis extraction de neuf sections de Piscine avec réutilisation des méthodes et styles originaux.
 - Carte composite retirée du sélecteur, compatibilité des configurations existantes conservée provisoirement.
 - Restent : dédoublonnage des modes, équipements et horaires, éditeurs spécialisés, nettoyage des sources expérimentales, compilation et validation HA. Aucun résultat de test revendiqué.
+
+- Suppression physique des 19 fichiers expérimentaux des anciennes bêtas et désenregistrement de la carte composite. Les composants originaux partagés sont conservés. Compilation et dédoublonnage fonctionnel encore à vérifier.
