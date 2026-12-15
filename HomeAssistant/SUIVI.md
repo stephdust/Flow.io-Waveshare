@@ -104,3 +104,9 @@ Mettre à jour ce fichier à chaque évolution significative : décisions, actio
 - Artefact `home-assistant-marketplace-package` ; aucune publication automatique ni modification OTA.
 - Run 49515154735 : Linux/Windows en cours, macOS en attente, guard 49515154725 réussi.
 - Reste à valider le paquet généré, la sélection des releases Marketplace et l'installation réelle avant publication.
+
+### CI macOS facultative
+
+- Linux et Windows restent obligatoires sur push/PR.
+- macOS reste supporté mais sa validation CI est facultative, via workflow_dispatch avec test_macos=true ; ne pas bloquer les runs ordinaires sur une attente de runner.
+- La validation réelle macOS reste en attente ; continue-on-error ne résout pas une attente de runner dans un run manuel.
