@@ -5,7 +5,7 @@ export function normalizeEquipmentConfig(input: unknown): TileGridConfig {
   return normalizeTileGridConfig(input, 'custom:flowio-equipment-card', 'Équipements');
 }
 
-class FlowioEquipmentCard extends FlowioTileGridCard {
+export class FlowioEquipmentCard extends FlowioTileGridCard {
   protected normalizeConfig(input: unknown): TileGridConfig { return normalizeEquipmentConfig(input); }
   protected tileForcedLabel(entity: string): string | undefined {
     return equipmentForced(this.hass, entity) ? forcedLabel(this.hass) : undefined;
@@ -14,7 +14,7 @@ class FlowioEquipmentCard extends FlowioTileGridCard {
   static getStubConfig(): TileGridConfig { return normalizeEquipmentConfig({}); }
 }
 
-class FlowioEquipmentCardEditor extends FlowioTileGridEditor {
+export class FlowioEquipmentCardEditor extends FlowioTileGridEditor {
   protected normalizeConfig(input: unknown): TileGridConfig { return normalizeEquipmentConfig(input); }
 }
 
