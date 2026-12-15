@@ -14,6 +14,8 @@ for(const [id,title] of equipment){
   static getStubConfig(){return normalize({});}
  }
  class Editor extends FlowioEquipmentCardEditor {
+  protected multipleEntities(){return false;}
+  protected entityAllowed(id:string,_stem:string){return /^(switch|light|fan|input_boolean)\./.test(id);}
   protected normalizeConfig(input:unknown){return normalize(input);}
  }
  customElements.define(tag,Card);
