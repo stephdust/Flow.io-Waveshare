@@ -1,7 +1,7 @@
 import type { Hass } from '../../model';
 import { entityId } from '../../entities';
 
-export const MODULE_TITLES = {filtration:'Filtration', heater:'Chauffage', robot:'Robot', lighting:'Éclairage'} as const;
+export const MODULE_TITLES = {filtration:'Filtration', heater:'Chauffage', robot:'Robot', lighting:'Éclairage',ph_pump:'Dosage pH',disinfection_pump:'Dosage désinfectant',electrolyzer:'Électrolyseur',filling:'Remplissage'} as const;
 export type ModuleKind = keyof typeof MODULE_TITLES;
 export interface ModuleConfig {
   kind: ModuleKind;
@@ -11,6 +11,9 @@ export interface ModuleConfig {
   flow_entity: string;
   pressure_entity: string;
   temperature_entity: string;
+  tank_entity: string;
+  volume_entity: string;
+  quality_entity: string;
   color: string;
   animate: boolean;
   control: boolean;
@@ -37,7 +40,7 @@ export function normalizeAnimated(input: unknown): AnimatedConfig {
     const kind = item.kind as ModuleKind;
     return {kind,title:typeof item.title === 'string' ? item.title : MODULE_TITLES[kind],
       state_entity:entity('state_entity'),rpm_entity:entity('rpm_entity'),flow_entity:entity('flow_entity'),pressure_entity:entity('pressure_entity'),
-      temperature_entity:entity('temperature_entity'),control:item.control===true,command_entity:entity('command_entity'),setpoint_entity:entity('setpoint_entity'),
+      temperature_entity:entity('temperature_entity'),tank_entity:entity('tank_entity'),volume_entity:entity('volume_entity'),quality_entity:entity('quality_entity'),control:item.control===true,command_entity:entity('command_entity'),setpoint_entity:entity('setpoint_entity'),
       color:typeof item.color === 'string' && /^#[0-9a-f]{6}$/i.test(item.color) ? item.color : '#38bdf8',animate:item.animate !== false};
   })};
 }
@@ -69,7 +72,7 @@ export function discoverFiltration(hass?: Pick<Hass, 'states'>): ModuleConfig[] 
 
 export function discoverEquipment(hass?: Pick<Hass,'states'>): ModuleConfig[] {
   const states = hass?.states ?? {};
-  const roles = {heater:'io_wat_htr',robot:'io_robot',lighting:'io_lights'} as const;
+  const roles = {heater:'io_wat_htr',robot:'io_robot',lighting:'io_lights',ph_pump:'io_ph_pmp',disinfection_pump:'io_chl_pmp',electrolyzer:'io_chl_gen',filling:'io_fill_pmp'} as const;
   return [...discoverFiltration(hass), ...Object.keys(roles).flatMap(key => {
     const kind = key as keyof typeof roles;
     const suffix = roles[kind];
@@ -79,7 +82,8 @@ export function discoverEquipment(hass?: Pick<Hass,'states'>): ModuleConfig[] {
       const prefix = match[1] ?? '';
       if (entityId(prefix,kind) !== id) return [];
       const temp = entityId(prefix,'water_temperature');
-      return normalizeAnimated({modules:[{kind,title:MODULE_TITLES[kind]+(prefix?' · '+prefix:''),state_entity:id,temperature_entity:kind==='heater'&&states[temp]?temp:''}]}).modules;
+      const quality=kind==='ph_pump'?entityId(prefix,'ph'):kind==='disinfection_pump'||kind==='electrolyzer'?entityId(prefix,'orp'):'';
+      return normalizeAnimated({modules:[{kind,title:MODULE_TITLES[kind]+(prefix?' · '+prefix:''),state_entity:id,quality_entity:states[quality]?quality:'',temperature_entity:kind==='heater'&&states[temp]?temp:''}]}).modules;
     });
   })];
 }
