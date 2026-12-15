@@ -1,12 +1,12 @@
 import {FlowioTileGridCard,FlowioTileGridEditor,normalizeTileGridConfig} from './tile-grid';
 import {equipmentForced,forcedLabel} from './override-model';
 const definitions=[
- ['schedule-control','Programmation modifiable',['schedule','time','input_datetime','select','number']],
+ ['schedule-control','Programmation modifiable',['schedule','time','input_datetime','select','number','sensor','button']],
  ['digital-inputs','Entrées numériques',['binary_sensor']],
  ['digital-outputs','Sorties numériques',['switch','light','fan','input_boolean']],
  ['setpoints','Consignes',['number','input_number','select','input_select','climate']],
  ['weather','Météo',['weather','sensor']],
- ['maintenance','Maintenance',['sensor','binary_sensor','calendar','todo','input_datetime']],
+ ['maintenance','Maintenance',['sensor','binary_sensor','calendar','todo','input_datetime','button']],
  ['water-meter','Compteur eau',['sensor']],
  ['energy-meter','Compteur énergie',['sensor']],
  ['consumption-statistics','Statistiques de consommation',['sensor']],
@@ -30,7 +30,7 @@ for(const [id,title,domains] of definitions){
  class Editor extends FlowioTileGridEditor {
   protected normalizeConfig(input:unknown){return normalize(input);}
   protected entityAllowed(entity:string,_stem:string){return allowed(entity);}
-  protected editorHelp(){return id==='digital-outputs'?super.editorHelp():'Tuiles natives : ouvrir les détails de l’entité pour consulter ou modifier les valeurs disponibles.';}
+  protected editorHelp(){return id==='digital-outputs'?super.editorHelp():id==='updates'?'Versions et entités de mise à jour réellement disponibles dans Home Assistant ; aucune commande OTA Flow.io ajoutée.':id==='schedule-control'?'Sélectionner les horaires calculés, les paramètres horaires modifiables et le bouton de recalcul disponibles. Ouvrir les détails pour agir.':'Tuiles natives : ouvrir les détails de l’entité pour consulter ou modifier les valeurs disponibles.';}
  }
  if(!customElements.get(tag))customElements.define(tag,Card);
  if(!customElements.get(tag+'-editor'))customElements.define(tag+'-editor',Editor);
