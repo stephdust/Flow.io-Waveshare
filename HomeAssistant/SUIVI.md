@@ -178,3 +178,9 @@ Contraintes : dépôt GitHub unique, version commune Flow.io/HA, aucun propriét
 - Linux, commit b250f02f : package SUCCESS 11,497 s, 143/143 tests, 26 fichiers, TypeScript OK, esbuild 122 ms.
 - HomeAssistant/binary/2026.12.15 : sept fichiers présents, total affiché 984 Kio ; six vérifications SHA-256 OK ; git status propre.
 - Installation locale réelle et Marketplace restent à valider. Le brouillon GitHub antérieur n'a pas été modifié ; ses métadonnées et empreintes ne sont pas nécessairement identiques au nouveau paquet local (commit et date de fabrication différents). Protection des snapshots suivis et nouvelles cibles Windows/macOS non testées.
+
+### Test Marketplace sans modification de main
+
+- main et branche par défaut intouchables ; dépôt unique conservé.
+- Ajout de la cible `pio run -e homeassistant -t beta` : crée un brouillon pré-release v<version>-beta.1 (numéro configurable via FLOWIO_HA_BETA), à partir du paquet local validé. Publication manuelle après vérification. Aucun remplacement de tag ou release existant.
+- Version interne commune inchangée. Brouillon stable préservé. Compatibilité de l'ajout initial Marketplace avec une pré-release seule à tester. Cible beta non encore exécutée.
