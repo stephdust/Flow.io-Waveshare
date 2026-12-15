@@ -123,3 +123,23 @@ Mettre à jour ce fichier à chaque évolution significative : décisions, actio
 - Script `HomeAssistant/scripts/draft-release.py` : vérifie version, SHA source, fichiers suivis propres et sommes SHA-256 ; résout le dépôt via origin ; refuse les tags existants ; crée uniquement un brouillon non latest via gh.
 - Nécessite GitHub CLI authentifié avec droits de publication et un paquet CI du commit exact. Aucun brouillon créé par le connecteur (pas d'action release disponible).
 - Ne pas publier ce brouillon HA seul comme release commune : intégrer les assets firmware selon le processus de livraison validé, puis vérifier Marketplace. Script non testé en situation réelle.
+
+### Décision : centraliser le packaging et la publication dans PlatformIO
+
+Le processus utilisateur doit passer par PlatformIO, sans procédure manuelle parallèle avec gh. GitHub CLI reste un détail interne de la cible release.
+
+Cibles existantes :
+- `pio run -e homeassistant` : compilation et tests.
+- `pio run -e homeassistant -t check` : vérification TypeScript.
+- `pio run -e homeassistant -t test` : tests unitaires.
+- `pio run -e homeassistant -t audit` : audit des dépendances.
+
+À réaliser et valider :
+- [ ] `pio run -e homeassistant -t package` : préparation du paquet Marketplace, métadonnées et SHA-256.
+- [ ] `pio run -e homeassistant -t release` : création du brouillon GitHub uniquement, via gh en interne, après vérification du paquet et du commit source.
+- [ ] Tester les nouvelles cibles, les refus de publication (tag existant, paquet invalide, version incohérente) et la portabilité Linux/Windows/macOS.
+- [ ] Documenter le processus PlatformIO et valider l'installation réelle Marketplace avant publication définitive.
+
+Contraintes : dépôt GitHub unique, version commune Flow.io/HA, aucun propriétaire/dépôt/branche codé en dur, aucune recompilation firmware pour une modification HA seule, aucune publication définitive automatique, aucun écrasement des releases/tags existants. Préserver les assets OTA et intégrer les assets de la release commune selon le processus validé. Le script draft-release.py est un composant interne à intégrer, pas une procédure utilisateur autonome.
+
+État : gh 2.88.1 authentifié sur le serveur de développement, dépôt origin sans release ni tag distant selon la vérification utilisateur. Les cibles package/release ne sont pas encore implémentées ; aucun brouillon créé.
