@@ -38,8 +38,9 @@ class UnifiedProbesEditor extends LitElement {
   event.stopPropagation();
   const c=this.config;if(!c)return;
   const value=(event as CustomEvent).detail.config;
-  if(c.presentation==='individual')this.commit({...c,individual:normalizeProbeConfig({...value,grid_options:c.individual.grid_options})});
-  else this.commit({...c,collective:normalizeProbesConfig({...value,grid_options:c.collective.grid_options})});
+  const next=c.presentation==='individual'?{...c,individual:normalizeProbeConfig({...value,grid_options:c.individual.grid_options})}:{...c,collective:normalizeProbesConfig({...value,grid_options:c.collective.grid_options})};
+  this.key=JSON.stringify(next[c.presentation]);
+  this.commit(next);
  }
  render(){
   const c=this.config;if(!c||!this.hass)return nothing;
