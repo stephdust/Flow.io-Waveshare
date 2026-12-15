@@ -1,13 +1,16 @@
 import type { Hass } from '../../model';
 import { entityId } from '../../entities';
 
+export const MODULE_TITLES = {filtration:'Filtration', heater:'Chauffage', robot:'Robot', lighting:'Éclairage'} as const;
+export type ModuleKind = keyof typeof MODULE_TITLES;
 export interface ModuleConfig {
-  kind: 'filtration';
+  kind: ModuleKind;
   title: string;
   state_entity: string;
   rpm_entity: string;
   flow_entity: string;
   pressure_entity: string;
+  temperature_entity: string;
   color: string;
   animate: boolean;
 }
@@ -22,14 +25,16 @@ export function normalizeAnimated(input: unknown): AnimatedConfig {
   const modules = raw.modules ?? [{kind:'filtration'}];
   if (!Array.isArray(modules)) throw new Error('Modules invalides');
   return {type:'custom:flowio-anim-card', title: typeof raw.title === 'string' ? raw.title : '', modules: modules.map(item => {
-    if (!item || item.kind !== 'filtration') throw new Error('Module inconnu');
+    if (!item || !Object.prototype.hasOwnProperty.call(MODULE_TITLES,item.kind)) throw new Error('Module inconnu');
     const entity = (key: string) => {
       const value = item[key] ?? '';
       if (typeof value !== 'string' || (value && !/^[a-z0-9_]+\.[a-z0-9_]+$/.test(value))) throw new Error('Entité invalide : '+key);
       return value;
     };
-    return {kind:'filtration',title:typeof item.title === 'string' ? item.title : 'Filtration',
+    const kind = item.kind as ModuleKind;
+    return {kind,title:typeof item.title === 'string' ? item.title : MODULE_TITLES[kind],
       state_entity:entity('state_entity'),rpm_entity:entity('rpm_entity'),flow_entity:entity('flow_entity'),pressure_entity:entity('pressure_entity'),
+      temperature_entity:entity('temperature_entity'),
       color:typeof item.color === 'string' && /^#[0-9a-f]{6}$/i.test(item.color) ? item.color : '#38bdf8',animate:item.animate !== false};
   })};
 }
@@ -57,4 +62,21 @@ export function discoverFiltration(hass?: Pick<Hass, 'states'>): ModuleConfig[] 
       title: prefix ? 'Filtration · ' + prefix : 'Filtration',
       state_entity: id, pressure_entity: states[pressure] ? pressure : ''}];
   });
+}
+
+export function discoverEquipment(hass?: Pick<Hass,'states'>): ModuleConfig[] {
+  const states = hass?.states ?? {};
+  const roles = {heater:'io_wat_htr',robot:'io_robot',lighting:'io_lights'} as const;
+  return [...discoverFiltration(hass), ...Object.keys(roles).flatMap(key => {
+    const kind = key as keyof typeof roles;
+    const suffix = roles[kind];
+    return Object.keys(states).sort().flatMap(id => {
+      const match = new RegExp('^switch\\.(?:(.+)_)?'+suffix+'$').exec(id);
+      if (!match) return [];
+      const prefix = match[1] ?? '';
+      if (entityId(prefix,kind) !== id) return [];
+      const temp = entityId(prefix,'water_temperature');
+      return normalizeAnimated({modules:[{kind,title:MODULE_TITLES[kind]+(prefix?' · '+prefix:''),state_entity:id,temperature_entity:kind==='heater'&&states[temp]?temp:''}]}).modules;
+    });
+  })];
 }
