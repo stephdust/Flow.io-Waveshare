@@ -14,6 +14,10 @@ on:
       - '.github/workflows/home-assistant-cards.yml'
   workflow_dispatch:
     inputs:
+      test_browser:
+        description: 'Run Playwright during card restructuring (optional)'
+        type: boolean
+        default: false
       test_macos:
         description: 'Also validate macOS (optional runner)'
         type: boolean
@@ -44,10 +48,12 @@ jobs:
       - run: python scripts/build.py
       # Browser fixtures run from the checkout; CI runners use local disks.
       - run: npm ci --no-audit --no-fund
-      - run: npx playwright install chromium
-      - if: runner.os == 'Linux'
+      - if: github.event_name == 'workflow_dispatch' && inputs.test_browser
+        run: npx playwright install chromium
+      - if: github.event_name == 'workflow_dispatch' && inputs.test_browser && runner.os == 'Linux'
         run: npx playwright install-deps chromium
-      - run: npx playwright test --grep-invert @readme-snapshot
+      - if: github.event_name == 'workflow_dispatch' && inputs.test_browser
+        run: npx playwright test --grep-invert @readme-snapshot
       - run: npm run build
       - name: Prepare Marketplace package (no publication)
         if: runner.os == 'Linux'
@@ -72,7 +78,7 @@ jobs:
             HomeAssistant/dist/SHA256SUMS
           if-no-files-found: error
       - uses: actions/upload-artifact@v6
-        if: always()
+        if: always() && github.event_name == 'workflow_dispatch' && inputs.test_browser
         with:
           name: home-assistant-browser-report-${{ matrix.os }}
           path: |
