@@ -56,8 +56,8 @@ Commits : 61174b4d, a30211c7, a3934756, ac46c575, a233379e.
 - [ ] Sondes, énergie, alertes, modes ; instances multiples.
 - [ ] Graphismes 3D et cohérence visuelle Nextion Anim (reportés).
 - [x] Métadonnées Marketplace à la racine (`hacs.json`).
-- [ ] Auditer la sélection des releases OTA et Marketplace avant publication.
-- [ ] Aligner package.json et lockfile HA sur la version Flow.io effective.
+- [ ] Audit OTA effectué : manifestes indépendants des releases GitHub dans le code examiné ; sélection Marketplace à valider.
+- [x] Aligner package.json et lockfile HA sur la version Flow.io effective.
 - [ ] Intégrer le bundle HA et ses notices à la release commune, sans écraser les assets OTA.
 - [ ] Valider installation et mise à jour Marketplace.
 - [ ] Tests de non-régression des cartes existantes et configurations variées.
@@ -96,3 +96,11 @@ Mettre à jour ce fichier à chaque évolution significative : décisions, actio
 - PASS version commune 2026.12.15 ; Node 24.12.0, npm 11.6.2.
 - Linux PlatformIO : 143/143 tests, 26 fichiers, TypeScript OK, bundle 882.5 KiB, 11.63 s.
 - CI multi-OS et installation Marketplace restent à valider.
+
+### Préparation Marketplace
+
+- Notes de version 2026.12.15 : b49d416b.
+- CI Linux prépare le bundle, métadonnées source, licences, lockfile, notes et SHA256SUMS : c5fdd31e.
+- Artefact `home-assistant-marketplace-package` ; aucune publication automatique ni modification OTA.
+- Run 49515154735 : Linux/Windows en cours, macOS en attente, guard 49515154725 réussi.
+- Reste à valider le paquet généré, la sélection des releases Marketplace et l'installation réelle avant publication.
