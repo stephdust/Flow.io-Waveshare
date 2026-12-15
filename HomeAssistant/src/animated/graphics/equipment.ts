@@ -1,0 +1,8 @@
+import { svg } from 'lit';
+import type { ModuleKind } from '../core/model';
+export function equipmentGraphic(kind:ModuleKind, active:boolean,color:string){
+ const accent=active?color:'#82909a';
+ return svg`<svg viewBox="0 0 340 190" role="img" aria-label=${kind}>
+ ${kind==='heater'?svg`<rect x="55" y="25" width="230" height="135" rx="14" fill="#52677a"/><rect x="70" y="40" width="135" height="105" rx="8" fill="#243746"/><circle cx="137" cy="92" r="44" fill="#192d3a"/><g class=${active?'fan moving':'fan'}>${[0,90,180,270].map(a=>svg`<path d="M137 92 Q108 67 132 53 Q159 64 137 92" fill=${accent} transform=${'rotate('+a+' 137 92)'}/>`)}</g><rect x="220" y="52" width="48" height="24" rx="4" fill=${accent}/><rect x="75" y="160" width="30" height="10" fill="#718494"/><rect x="235" y="160" width="30" height="10" fill="#718494"/>`:kind==='robot'?svg`<path d="M0 145 H340" stroke="#718494" stroke-width="4"/><g class=${active?'robot moving':'robot'}><rect x="90" y="80" width="160" height="55" rx="20" fill="#52677a"/><rect x="110" y="58" width="120" height="45" rx="14" fill=${accent}/><circle cx="120" cy="135" r="19" fill="#243746"/><circle cx="220" cy="135" r="19" fill="#243746"/><path d="M150 58 Q170 12 205 35" stroke="#718494" stroke-width="7" fill="none"/></g>`:svg`<path class=${active?'glow moving':'glow'} d="M145 70 L320 18 V172 L145 120 Z" fill=${accent} opacity=${active?.35:0}/><rect x="55" y="52" width="100" height="86" rx="22" fill="#52677a"/><ellipse cx="145" cy="95" rx="25" ry="43" fill=${accent}/><rect x="80" y="138" width="40" height="15" rx="4" fill="#718494"/>`}
+ </svg>`;
+}
