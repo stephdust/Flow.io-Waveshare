@@ -229,3 +229,9 @@ Contraintes : dépôt GitHub unique, version commune Flow.io/HA, aucun propriét
 
 - Masquer les cartes filtration, traitement, équipements, piscine, actionneur et Anim globale du sélecteur HA ; conserver leurs custom elements pour les dashboards existants.
 - Retirer le suffixe Anim des noms affichés des huit cartes indépendantes, sans changer leurs identifiants. Autres cartes historiques conservées. Compilation et vérification du catalogue à effectuer.
+
+### Reprise du design historique — beta.12
+
+- Les huit cartes indépendantes héritent directement de FlowioTileGridCard : rendu, styles, tuiles natives et indicateur de forçage historiques. Extensions pour options de commande, mesures, consigne et animation facultative. Éditeur spécifique conservé.
+- Les 16 anciens types et la carte globale ne sont plus enregistrés ni importés par index.ts ; anciens dashboards incompatibles. Sources historiques conservées pour réutilisation.
+- Commits e715fee8 et 3fb45b1e. Compilation, tests et comparaison visuelle HA à effectuer. Aucun firmware modifié.
