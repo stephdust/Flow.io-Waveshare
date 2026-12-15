@@ -3,10 +3,14 @@ on:
   push:
     paths:
       - 'HomeAssistant/**'
+      - 'platformio.ini'
+      - 'hacs.json'
       - '.github/workflows/home-assistant-cards.yml'
   pull_request:
     paths:
       - 'HomeAssistant/**'
+      - 'platformio.ini'
+      - 'hacs.json'
       - '.github/workflows/home-assistant-cards.yml'
   workflow_dispatch:
 permissions:
