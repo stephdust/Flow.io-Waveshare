@@ -57,3 +57,6 @@ Toutes restent à valider fonctionnellement et visuellement.
 - [ ] Tests unitaires et Playwright Linux/Windows réussis, aucune assertion utile supprimée.
 - [ ] Validation visuelle HA réelle par utilisateur.
 - [ ] Refaire les contrôles jusqu'à absence d'écart.
+
+## Décision validée — Modes
+Une carte publique Modes, deux présentations exclusives sélectionnables dans l'éditeur. Contrôle du catalogue, des commandes, de la persistance du choix et du rendu encore requis.
