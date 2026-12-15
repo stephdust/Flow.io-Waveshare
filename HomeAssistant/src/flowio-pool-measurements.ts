@@ -1,7 +1,8 @@
 import {html,nothing} from 'lit';
 import {FlowioPoolCard,FlowioPoolCardEditor} from './flowio-pool-card';
-import {normalizeConfig,DISPLAY_OPTIONS,configuredOperations,inlineOperations,firmwareOperation,type PoolConfig,type Hass} from './model';
+import {normalizeConfig,DISPLAY_OPTIONS,configuredOperations,inlineOperations,firmwareOperation,expectedBindings,entityStatus,available,type PoolConfig,type Hass} from './model';
 import {TIMING_ITEMS} from './timing-model';
+import {visibleModes} from './modes-model';
 const sections=[
  {id:'water-quality',title:'Qualité de l’eau',measurements:['ph','orp'],injections:['ph_injected','disinfection_injected'],setpoints:['ph_setpoint','orp_setpoint']},
  {id:'pressure',title:'Pression',measurements:['pressure']},
@@ -10,10 +11,14 @@ const sections=[
  ,
  {id:'daily-timing',title:'Horaires et temps de marche',measurements:[],timing:[...DISPLAY_OPTIONS.timing],operations:['reset_filtration','reset_ph','reset_disinfection','timed_override']},
  {id:'telemetry',title:'Valeurs et télémétrie',measurements:[],calculated_values:[...DISPLAY_OPTIONS.calculated_values],device_metrics:[...DISPLAY_OPTIONS.device_metrics],values_telemetry:true}
+ ,
+ {id:'equipment-controls',title:'Commandes équipements',measurements:[],equipment:[...DISPLAY_OPTIONS.equipment]},
+ {id:'treatment-modes',title:'Modes et stratégie',measurements:[],modes:[...DISPLAY_OPTIONS.modes]},
+ {id:'diagnostics',title:'Diagnostic des entités',measurements:[],information:['diagnostics']}
 ] as const;
 for(const section of sections){
  const tag='flowio-'+section.id+'-card';
- const defaults=()=>({...Object.fromEntries(Object.keys(DISPLAY_OPTIONS).map(key=>[key,[]])),values_telemetry:false,measurements:[...section.measurements],...('injections' in section?{injections:[...section.injections],setpoints:[...section.setpoints]}:{}),...('tanks' in section?{tanks:[...section.tanks],operations:[...section.operations]}:{}),...('timing' in section?{timing:[...section.timing],operations:[...section.operations]}:{}),...('calculated_values' in section?{calculated_values:[...section.calculated_values],device_metrics:[...section.device_metrics],values_telemetry:true}:{})});
+ const defaults=()=>({...Object.fromEntries(Object.keys(DISPLAY_OPTIONS).map(key=>[key,[]])),values_telemetry:false,measurements:[...section.measurements],...('injections' in section?{injections:[...section.injections],setpoints:[...section.setpoints]}:{}),...('tanks' in section?{tanks:[...section.tanks],operations:[...section.operations]}:{}),...('timing' in section?{timing:[...section.timing],operations:[...section.operations]}:{}),...('calculated_values' in section?{calculated_values:[...section.calculated_values],device_metrics:[...section.device_metrics],values_telemetry:true}:{}),...('equipment' in section?{equipment:[...section.equipment]}:{}),...('modes' in section?{modes:[...section.modes]}:{}),...('information' in section?{information:[...section.information]}:{})});
  const config=(input:unknown)=>{const raw=input as Partial<PoolConfig>;const d=defaults();const supplied=raw.display??{};return {...normalizeConfig({...raw,display:{...d,...Object.fromEntries(Object.keys(d).filter(key=>Array.isArray((d as Record<string,unknown>)[key])&&((d as Record<string,unknown[]>)[key]).length).map(key=>[key,(supplied as Record<string,unknown>)[key]??(d as Record<string,unknown>)[key]]))}}),type:'custom:'+tag};};
  class Section extends FlowioPoolCard {
   static getConfigElement(){return document.createElement(tag+'-editor');}
@@ -21,6 +26,12 @@ for(const section of sections){
   setConfig(input:unknown){super.setConfig(config(input));}
   protected renderCard(c:PoolConfig,_h:Hass){
    const roles=c.display.measurements;
+   if(section.id==='equipment-controls')return html`<ha-card class=fio-card><div class=body>${this.error?html`<p class=warning role=alert>${this.error}</p>`:nothing}<section class=operations-pane><section class=equipment-pane>${this.heading('mdi:tune-variant','Équipements')}<div class=equipment-grid>${c.display.equipment.map(role=>this.control(role))}</div></section></section></div></ha-card>`;
+   if(section.id==='treatment-modes')return html`<ha-card class=fio-card><div class=body><flowio-modes .hass=${_h} .prefix=${c.entity_prefix} .items=${visibleModes(c.display.modes,c.display.equipment,this.treatment())} .first=${true}></flowio-modes></div></ha-card>`;
+   if(section.id==='diagnostics'){
+    const bindings=expectedBindings(c,_h).filter(binding=>!binding.id.endsWith('wifi_rssi')||available(_h.states[binding.id])),missing=bindings.filter(b=>!_h.states[b.id]).length;
+    return html`<ha-card class=fio-card><div class=body><details><summary>Configuration · ${missing} entité(s) absente(s)</summary>${bindings.map(b=>html`<div class=diagnostic><span>${b.label} · ${entityStatus(_h.states[b.id])} · ${_h.states[b.id]?.state??'—'}</span><code>${b.id}</code></div>`)}<p class=muted>Échelles graphiques uniquement. Horaires calculés et compteurs journaliers sont distincts. Les sécurités restent dans Flow.io.</p></details></div></ha-card>`;
+   }
    if(section.id==='telemetry')return html`<ha-card class=fio-card><div class=body><flowio-firmware-panel class=values-telemetry-panel .hass=${_h} .prefix=${c.entity_prefix} .calculatedValues=${c.display.calculated_values} .deviceMetrics=${c.display.device_metrics} .deviceSlot=${c.device_slot}></flowio-firmware-panel></div></ha-card>`;
    if(section.id==='daily-timing'){
     const d=c.display,treatment=this.treatment(),operations=configuredOperations(c,treatment),inline=inlineOperations(c,treatment),timingOperations=d.operations.filter(operation=>operation!=='reset_disinfection'||treatment!==undefined&&treatment!=='disabled');
