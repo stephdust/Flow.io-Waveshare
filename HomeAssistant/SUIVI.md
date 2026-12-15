@@ -274,3 +274,6 @@ Connectivité intégrée à État système ; Modes et stratégie intégré à Mo
 
 ### Consignes impératives avant chaque action
 Relire les consignes avant chaque action : zéro liberté d'interprétation, conserver exactement le design, les fonctions et comportements de Christophe, intégrer toutes les cartes demandées, supprimer uniquement les véritables doublons sans perte, demander accord en cas de doute, actualiser le suivi et répéter les audits jusqu'à clôture. La modification non demandée du clic sur les équipements (89203811) est annulée ; le comportement natif original est rétabli. Les commandes originales avec confirmation restent inchangées.
+
+### Modes : décision utilisateur
+Deux présentations originales dans une seule carte Modes, choix exclusif dans l'éditeur HA, validé par utilisateur. Tuiles natives par défaut (compatibilité originale), commandes avec confirmations via composant original flowio-modes. Entités complémentaires accessibles en tuiles. Commits 39de3f96 et e1c5fa8e. Tests et migration des scénarios navigateur encore ouverts.
