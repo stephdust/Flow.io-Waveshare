@@ -1,5 +1,5 @@
 import {FlowioEquipmentCard,FlowioEquipmentCardEditor,normalizeEquipmentConfig} from './flowio-equipment-card';
-const equipment=[['filtration-pump','Pompe de filtration'],['heat-pump','Pompe à chaleur'],['robot','Robot'],['lighting','Éclairage'],['ph-pump','Pompe pH'],['disinfection-pump','Pompe désinfectant'],['electrolyzer','Électrolyseur'],['filling','Remplissage']] as const;
+const equipment=[['filtration-pump','Pompe de filtration'],['heat-pump','Pompe à chaleur'],['robot','Robot'],['lighting','Éclairage'],['ph-pump','Pompe pH'],['filling','Remplissage']] as const;
 for(const [id,title] of equipment){
  const tag='flowio-'+id+'-card';
  const normalize=(input:unknown)=>{
