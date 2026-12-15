@@ -268,3 +268,6 @@ Décision utilisateur du 15 décembre 2026 : répéter les contrôles jusqu'à d
 
 ### Avancement de l'inventaire
 Les huit équipements individuels et onze cartes spécialisées sont désormais enregistrés dans le code. Les compteurs et statistiques affichent les entités HA existantes, sans calcul de consommation ajouté. La connectivité doit être comparée au statut système. La détection automatique, les capacités spécifiques des équipements, le dédoublonnage et les tests restent ouverts. Aucune validation finale ni bêta.
+
+### Mutualisation en cours
+Connectivité intégrée à État système ; Modes et stratégie intégré à Modes. Validation et suppression des répétitions internes encore nécessaires. Pour les équipements sensibles, la tuile canonique ouvre provisoirement le détail au lieu de basculer directement ; les commandes sécurisées originales restent présentes dans Commandes équipements jusqu'à intégration et validation. Ne pas considérer le doublon équipements comme résolu.
