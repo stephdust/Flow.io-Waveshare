@@ -311,3 +311,6 @@ Header : anneaux de mesures, état global et choix du design. Status : liste con
 
 ### Audit sondes et historiques
 Probe et Probes partagent jauge/barre, couleur, échelle et détail HA ; la première a une présentation individuelle distincte, la seconde des colonnes, un ordre et des réglages par entité. Candidat à mutualisation avec deux présentations originales, sous réserve d'accord utilisateur. Water-quality conserve pH/ORP, consignes et injections ; Pressure et Temperatures conservent les rendus spécialisés du bassin. Graph conserve séries multiples, consolidation et plages d'activité ; History conserve graphiques par rôle et valeurs calculées ; State-history conserve frise des états et durées. Pas de suppression ni modification fonctionnelle à ce stade. Validation navigateur ouverte.
+
+### Sondes — décision utilisateur validée
+Une seule carte Sondes avec deux présentations exclusives (individuelle et collective), sélectionnables dans l’éditeur HA. Réutiliser intégralement les rendus, styles, réglages et interactions originaux de Probe et Probes. Ne supprimer la registration redondante qu’après transfert et vérification. Implémentation et tests à réaliser.
