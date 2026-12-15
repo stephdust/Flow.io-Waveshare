@@ -184,3 +184,9 @@ Contraintes : dépôt GitHub unique, version commune Flow.io/HA, aucun propriét
 - main et branche par défaut intouchables ; dépôt unique conservé.
 - Ajout de la cible `pio run -e homeassistant -t beta` : crée un brouillon pré-release v<version>-beta.1 (numéro configurable via FLOWIO_HA_BETA), à partir du paquet local validé. Publication manuelle après vérification. Aucun remplacement de tag ou release existant.
 - Version interne commune inchangée. Brouillon stable préservé. Compatibilité de l'ajout initial Marketplace avec une pré-release seule à tester. Cible beta non encore exécutée.
+
+### Commande unique PlatformIO
+
+- Cible par défaut : tests, compilation et paquet local ; package reste un alias compatible.
+- beta/release : même pipeline puis création du brouillon, sans publication automatique. Aucun appel GitHub pour la cible par défaut.
+- Checkout suivi propre requis pour la provenance ; versions suivies protégées. Validation du nouveau parcours à effectuer. main et dev inchangées.
