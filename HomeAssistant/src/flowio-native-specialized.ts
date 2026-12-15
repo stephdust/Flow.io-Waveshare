@@ -10,7 +10,6 @@ const definitions=[
  ['water-meter','Compteur eau',['sensor']],
  ['energy-meter','Compteur énergie',['sensor']],
  ['consumption-statistics','Statistiques de consommation',['sensor']],
- ['connectivity','Connectivité',['sensor','binary_sensor','device_tracker']],
  ['updates','Mises à jour',['update','sensor','binary_sensor']]
 ] as const;
 for(const [id,title,domains] of definitions){
