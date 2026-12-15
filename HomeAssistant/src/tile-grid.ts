@@ -73,6 +73,8 @@ export abstract class FlowioTileGridCard extends LitElement {
 
   protected tileEntities(config:TileGridConfig):string[] {return config.entities;}
   protected tileIconAction(_entity:string):string {return 'toggle';}
+  protected nativeTileConfig(_entity:string, config:Record<string,unknown>):Record<string,unknown>{return config;}
+  protected tileVariantKey():string{return ''; }
   protected tileForcedLabel(_entity: string): string | undefined { return undefined; }
 
   setConfig(input: unknown) {
@@ -92,7 +94,7 @@ export abstract class FlowioTileGridCard extends LitElement {
     const grid = this.renderRoot.querySelector<HTMLElement>('.grid');
     if (!grid) return;
     const entities = this.config ? this.tileEntities(this.config) : [];
-    if(this.config && this.key!==JSON.stringify({columns:this.config.columns,entities,name_prefix:this.config.name_prefix})){grid.replaceChildren();return;}
+    if(this.config && this.key!==JSON.stringify({columns:this.config.columns,entities,name_prefix:this.config.name_prefix,variant:this.tileVariantKey()})){grid.replaceChildren();return;}
     const slots = this.tiles.map((tile, index) => {
       let slot = this.slots[index];
       if (!slot) {
@@ -130,7 +132,7 @@ export abstract class FlowioTileGridCard extends LitElement {
     const config = this.config;
     if (!config) return;
     const entities=this.tileEntities(config);
-    const key = JSON.stringify({ columns: config.columns, entities, name_prefix: config.name_prefix });
+    const key = JSON.stringify({ columns: config.columns, entities, name_prefix: config.name_prefix, variant:this.tileVariantKey() });
     if (key === this.key && this.synced) { this.mount(); return; }
     if (this.loading) return;
     this.loading = true;
@@ -148,7 +150,7 @@ export abstract class FlowioTileGridCard extends LitElement {
         const tileConfig: Record<string, unknown> = { type: 'tile', entity, hide_state: false, icon_tap_action: { action: this.tileIconAction(entity) }, tap_action: { action: 'more-info' } };
         const stripped = displayName(raw, prefix);
         if (stripped !== raw) tileConfig.name = stripped;
-        const card = helpers.createCardElement(tileConfig);
+        const card = helpers.createCardElement(this.nativeTileConfig(entity,tileConfig));
         card.hass = this.hass;
         return card;
       });
