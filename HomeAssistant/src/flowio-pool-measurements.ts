@@ -2,7 +2,6 @@ import {html,nothing} from 'lit';
 import {FlowioPoolCard,FlowioPoolCardEditor} from './flowio-pool-card';
 import {normalizeConfig,DISPLAY_OPTIONS,configuredOperations,inlineOperations,firmwareOperation,expectedBindings,entityStatus,available,type DisplayGroup,type PoolConfig,type Hass} from './model';
 import {TIMING_ITEMS} from './timing-model';
-import {visibleModes} from './modes-model';
 const sections=[
  {id:'water-quality',title:'Qualité de l’eau',measurements:['ph','orp'],injections:['ph_injected','disinfection_injected'],setpoints:['ph_setpoint','orp_setpoint']},
  {id:'pressure',title:'Pression',measurements:['pressure']},
@@ -13,7 +12,6 @@ const sections=[
  {id:'telemetry',title:'Valeurs et télémétrie',measurements:[],calculated_values:[...DISPLAY_OPTIONS.calculated_values],device_metrics:[...DISPLAY_OPTIONS.device_metrics],values_telemetry:true}
  ,
  {id:'equipment-controls',title:'Commandes équipements',measurements:[],equipment:[...DISPLAY_OPTIONS.equipment]},
- {id:'treatment-modes',title:'Modes et stratégie',measurements:[],modes:[...DISPLAY_OPTIONS.modes]},
  {id:'diagnostics',title:'Diagnostic des entités',measurements:[],information:['diagnostics']},
  {id:'system-information',title:'Informations système',measurements:[],information:['treatment_type','alarm_active','alarm_count','network','system']}
 ] as const;
@@ -28,7 +26,7 @@ for(const section of sections){
   protected renderCard(c:PoolConfig,_h:Hass){
    const roles=c.display.measurements;
    if(section.id==='equipment-controls')return html`<ha-card class=fio-card><div class=body>${this.error?html`<p class=warning role=alert>${this.error}</p>`:nothing}<section class=operations-pane><section class=equipment-pane>${this.heading('mdi:tune-variant','Équipements')}<div class=equipment-grid>${c.display.equipment.map(role=>this.control(role))}</div></section></section></div></ha-card>`;
-   if(section.id==='treatment-modes')return html`<ha-card class=fio-card><div class=body><flowio-modes .hass=${_h} .prefix=${c.entity_prefix} .items=${visibleModes(c.display.modes,DISPLAY_OPTIONS.equipment,this.treatment())} .first=${true}></flowio-modes></div></ha-card>`;
+
    if(section.id==='system-information')return html`<ha-card class=fio-card><div class=body><flowio-header-status .hass=${_h} .prefix=${c.entity_prefix} .deviceSlot=${c.device_slot} .heading=${c.title} .information=${c.display.information}></flowio-header-status></div></ha-card>`;
    if(section.id==='diagnostics'){
     const bindings=expectedBindings({...c,display:{...c.display,equipment:[...DISPLAY_OPTIONS.equipment],modes:[...DISPLAY_OPTIONS.modes],measurements:[...DISPLAY_OPTIONS.measurements],tanks:[...DISPLAY_OPTIONS.tanks]}},_h).filter(binding=>!binding.id.endsWith('wifi_rssi')||available(_h.states[binding.id])),missing=bindings.filter(b=>!_h.states[b.id]).length;
