@@ -22,3 +22,11 @@ it('discovers separate installations without guessing speed or flow', () => {
   const modules = discoverFiltration({states:{'switch.pool_a_io_flt_pmp':entity,'sensor.pool_a_io_psi':entity,'switch.pool_b_io_flt_pmp':entity,'sensor.other_io_psi':entity}});
   expect(modules.map(m=>[m.state_entity,m.pressure_entity,m.rpm_entity,m.flow_entity])).toEqual([['switch.pool_a_io_flt_pmp','sensor.pool_a_io_psi','',''],['switch.pool_b_io_flt_pmp','','','']]);
 });
+
+import { discoverEquipment } from '../src/animated/core/model';
+it('discovers optional equipment independently',()=>{
+ const e={state:'off',attributes:{}};
+ const modules=discoverEquipment({states:{'switch.pool_io_wat_htr':e,'switch.pool_io_robot':e,'switch.pool_io_lights':e,'sensor.pool_io_wat_tmp':e}});
+ expect(modules.map(m=>m.kind)).toEqual(['heater','robot','lighting']);
+ expect(modules[0].temperature_entity).toBe('sensor.pool_io_wat_tmp');
+});
