@@ -13,6 +13,9 @@ export interface ModuleConfig {
   temperature_entity: string;
   color: string;
   animate: boolean;
+  control: boolean;
+  command_entity: string;
+  setpoint_entity: string;
 }
 export interface AnimatedConfig {
   type: 'custom:flowio-anim-card';
@@ -34,7 +37,7 @@ export function normalizeAnimated(input: unknown): AnimatedConfig {
     const kind = item.kind as ModuleKind;
     return {kind,title:typeof item.title === 'string' ? item.title : MODULE_TITLES[kind],
       state_entity:entity('state_entity'),rpm_entity:entity('rpm_entity'),flow_entity:entity('flow_entity'),pressure_entity:entity('pressure_entity'),
-      temperature_entity:entity('temperature_entity'),
+      temperature_entity:entity('temperature_entity'),control:item.control===true,command_entity:entity('command_entity'),setpoint_entity:entity('setpoint_entity'),
       color:typeof item.color === 'string' && /^#[0-9a-f]{6}$/i.test(item.color) ? item.color : '#38bdf8',animate:item.animate !== false};
   })};
 }
@@ -79,4 +82,19 @@ export function discoverEquipment(hass?: Pick<Hass,'states'>): ModuleConfig[] {
       return normalizeAnimated({modules:[{kind,title:MODULE_TITLES[kind]+(prefix?' · '+prefix:''),state_entity:id,temperature_entity:kind==='heater'&&states[temp]?temp:''}]}).modules;
     });
   })];
+}
+
+export function commandTarget(hass:Hass|undefined,m:ModuleConfig){
+  const id=m.command_entity||m.state_entity;
+  const domain=id.split('.')[0];
+  return m.control && ['switch','light','fan','input_boolean'].includes(domain) && moduleState(hass,id)!=='unknown' ? {id,domain} : undefined;
+}
+export function setpointTarget(hass:Hass|undefined,m:ModuleConfig){
+  const id=m.setpoint_entity;
+  const domain=id.split('.')[0];
+  const e=hass?.states[id];
+  if(!m.control||!['filtration','heater'].includes(m.kind)||!['number','input_number'].includes(domain)||!e||!e.state.trim())return undefined;
+  const value=Number(e.state),min=e.attributes.min,max=e.attributes.max,step=e.attributes.step;
+  if(typeof min!=='number'||typeof max!=='number'||typeof step!=='number'||![value,min,max,step].every(Number.isFinite)||min>max||step<=0||value<min||value>max)return undefined;
+  return {id,domain,value,min,max,step};
 }
