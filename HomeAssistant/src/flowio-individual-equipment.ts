@@ -1,16 +1,42 @@
 import {FlowioEquipmentCard,FlowioEquipmentCardEditor,normalizeEquipmentConfig} from './flowio-equipment-card';
 import {normalizeConfig,idFor,type Hass} from './model';
+import {html} from 'lit';
+import {FlowioTileGridCard,normalizeTileGridConfig} from './tile-grid';
 import {DEFINITIONS} from './entities';
+const metrics={filtration:[['rpm_entity','Vitesse'],['flow_entity','Débit'],['pressure_entity','Pression']],heater:[['temperature_entity','Température']],robot:[],lighting:[],ph_pump:[['tank_entity','Cuve'],['volume_entity','Volume'],['quality_entity','Mesure pH']],filling:[['volume_entity','Volume']]} as const;
+class EquipmentMeasurements extends FlowioTileGridCard {
+ protected normalizeConfig(input:unknown){return normalizeTileGridConfig(input,'custom:flowio-equipment-measurements-view','Mesures');}
+ protected tileIconAction(){return 'more-info';}
+}
+customElements.define('flowio-equipment-measurements-view',EquipmentMeasurements);
 const equipment=[['filtration-pump','Pompe de filtration','filtration'],['heat-pump','Pompe à chaleur','heater'],['robot','Robot','robot'],['lighting','Éclairage','lighting'],['ph-pump','Pompe pH','ph_pump'],['filling','Remplissage','filling']] as const;
 for(const [id,title,role] of equipment){
  const tag='flowio-'+id+'-card';
  const normalize=(input:unknown)=>{
   const config=normalizeEquipmentConfig(input,'custom:'+tag,title);
   if(config.entities.length>1)throw new Error('Choisir une seule entité.');
-  return {...config,columns:1};
+  const raw=input as Record<string,unknown>, extra:Record<string,string>={};
+  for(const [key] of metrics[role]){
+   const value=raw[key]??'';
+   if(typeof value!=='string'||(value&&!/^sensor\.[a-z0-9_]+$/.test(value)))throw new Error('Capteur invalide : '+key);
+   extra[key]=value;
+  }
+  return {...config,...extra,columns:1};
  };
  class Card extends FlowioEquipmentCard {
   protected normalizeConfig(input:unknown){return normalize(input);}
+  private measures?:EquipmentMeasurements;
+  private measuresKey='';
+  render(){
+   const base=super.render(),c=this.config as ReturnType<typeof normalize>|undefined;
+   const entities=[...new Set(metrics[role].map(([key])=>(c as unknown as Record<string,string>|undefined)?.[key]).filter((id):id is string=>!!id))];
+   if(!entities.length)return base;
+   if(!this.measures)this.measures=document.createElement('flowio-equipment-measurements-view') as EquipmentMeasurements;
+   const key=JSON.stringify(entities);
+   if(key!==this.measuresKey){this.measures.setConfig({entities,columns:1});this.measuresKey=key;}
+   this.measures.hass=this.hass;
+   return html`${base}${this.measures}`;
+  }
   static getConfigElement(){return document.createElement(tag+'-editor');}
   static getStubConfig(hass?:Hass){
    const suffix=DEFINITIONS[role][1];
@@ -22,6 +48,7 @@ for(const [id,title,role] of equipment){
  }
  class Editor extends FlowioEquipmentCardEditor {
   protected editorHelp(){const target=idFor(normalizeConfig({entity_prefix:this.config?.entity_prefix}),role);return `Entité Flow.io correspondant à cette carte : ${target}. Une autre entité compatible peut être sélectionnée. ${super.editorHelp()}`;}
+  protected extraSchema(){return [...super.extraSchema(),...metrics[role].map(([name,label])=>({name,label,selector:{entity:{domain:'sensor'}}}))];}
   protected multipleEntities(){return false;}
   protected entityAllowed(id:string,_stem:string){return /^(switch|light|fan|input_boolean)\./.test(id);}
   protected normalizeConfig(input:unknown){return normalize(input);}
