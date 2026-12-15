@@ -71,3 +71,6 @@ Probe et Probes partagent jauge/barre, couleur, échelle et détail HA ; la prem
 
 ### Sondes — décision utilisateur validée
 Une seule carte Sondes avec deux présentations exclusives (individuelle et collective), sélectionnables dans l’éditeur HA. Réutiliser intégralement les rendus, styles, réglages et interactions originaux de Probe et Probes. Ne supprimer la registration redondante qu’après transfert et vérification. Implémentation et tests à réaliser.
+
+### Audit cartes supplémentaires — contrôle fonctionnel
+Les dix registrations de flowio-native-specialized.ts existent : programmation modifiable, entrées/sorties numériques, consignes, météo, maintenance, compteurs eau/énergie, statistiques de consommation, mises à jour. Toutes utilisent des tuiles natives génériques et sélection manuelle par domaine. Sorties : toggle et indication de forçage ; autres : more-info. Ne pas considérer les statistiques calculées, programmation dédiée, maintenance ou mises à jour spécifiques comme implémentées sur cette seule base. Vérifier les entités et contrats firmware réels avant toute extension, sans inventer de commandes ni modifier le design. CI Sondes 49633294447 en cours au contrôle ; guard 49633294388 réussi. Aucun retrait de carte.
