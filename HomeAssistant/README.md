@@ -327,7 +327,22 @@ Tableau des alarmes : nom, **condition** (`Active` en rouge ; `Inactive` en oran
 
 ## Développement et release
 
-Node.js 24 et ubuntu-24.04 sont conservés.
+La compilation intégrée utilise Node.js 24 et PlatformIO sous Linux, Windows et macOS.
+
+Depuis la racine du dépôt :
+
+```sh
+pio run -e homeassistant
+pio run -e homeassistant -t check
+pio run -e homeassistant -t test
+pio run -e homeassistant -t audit
+```
+
+Le script Python sélectionne une installation Node compatible ou télécharge une distribution officielle vérifiée par SHA-256. Les sources sont synchronisées dans un espace de travail isolé par clone, sous `PLATFORMIO_CORE_DIR/cache/flowio/homeassistant-build/` (par défaut `~/.platformio`). Node et le cache npm sont mutualisés dans ce même répertoire global `cache/flowio/`. Pour un dépôt sur NAS, conserver PLATFORMIO_CORE_DIR sur le disque local.
+
+Les dépendances sont réutilisées si les manifestes, les versions Node/npm et la plateforme sont inchangés. Le bundle et son metafile sont recopiés dans `HomeAssistant/dist/` après réussite des tests et de la compilation. Les autres environnements PlatformIO ne sont pas concernés.
+
+Sans PlatformIO, depuis HomeAssistant : `python scripts/build.py` (modes build, check, test, audit). La procédure npm directe reste disponible pour le développement et les tests navigateur :
 
 ```sh
 nvm install
