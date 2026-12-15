@@ -42,7 +42,14 @@ def main():
     # Refuse existing tags; never attach to an older source commit.
     if git("ls-remote", "--tags", "origin", "refs/tags/" + tag):
         raise SystemExit("Tag already exists; use the existing release process instead")
-    # GitHub rejects duplicate releases.
+    # Query drafts too. Fail closed if GitHub cannot list releases.
+    releases = json.loads(subprocess.check_output(
+        ["gh", "api", "--paginate", "--slurp", "repos/" + repo + "/releases?per_page=100"],
+        cwd=ROOT, text=True))
+    matches = [item for page in releases for item in page
+               if item["tag_name"] == tag]
+    if matches:
+        raise SystemExit("A release or draft already exists. Refusing automatic replacement; review the existing draft first.")
     subprocess.run(["gh", "release", "create", tag, "--repo", repo,
                     "--target", commit, "--draft", "--latest=false",
                     "--title", "Flow.io " + version,
