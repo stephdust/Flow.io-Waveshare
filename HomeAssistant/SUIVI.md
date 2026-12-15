@@ -314,3 +314,5 @@ Probe et Probes partagent jauge/barre, couleur, échelle et détail HA ; la prem
 
 ### Sondes — décision utilisateur validée
 Une seule carte Sondes avec deux présentations exclusives (individuelle et collective), sélectionnables dans l’éditeur HA. Réutiliser intégralement les rendus, styles, réglages et interactions originaux de Probe et Probes. Ne supprimer la registration redondante qu’après transfert et vérification. Implémentation et tests à réaliser.
+
+- Sondes : modèle commun créé avec deux configurations originales indépendantes et conservation des grid_options ; trois tests ajoutés. Le raccordement des rendus et éditeurs originaux reste à réaliser, aucune registration supprimée. CI non vérifiée.
