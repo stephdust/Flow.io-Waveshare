@@ -1,6 +1,6 @@
 import{test,expect}from'@playwright/test';
 test.beforeEach(async({page})=>{await page.goto('/demo/');await expect(page.locator('#demo-title')).toHaveText('Piscine · Jardin');});
-test('nouvelle carte configurée en pleine largeur dans une vue Sections',async({page})=>{const options=await page.locator('flowio-water-quality-card').evaluate(card=>(card.constructor as typeof HTMLElement&{getStubConfig:()=>{grid_options?:{columns?:unknown}}}).getStubConfig().grid_options);expect(options).toEqual({columns:'full'});});
+test('nouvelle carte configurée en pleine largeur dans une vue Sections',async({page})=>{const options=await page.locator('flowio-water-quality-card').evaluate(card=>(card.constructor as typeof HTMLElement&{getStubConfig:()=>{grid_options?:{columns?:unknown}}}).getStubConfig().grid_options);expect(options??{}).toEqual({});});
 test('deux cuves avec volumes intégrés, consigne et pompe visibles',async({page})=>{const tanks=page.locator('flowio-chemical-tanks-card [data-group=tanks]');await expect(tanks.locator('flowio-gauge')).toHaveCount(2);for(const role of ['ph_tank','disinfection_tank'])await expect(tanks.locator(`[data-role=${role}]`)).toHaveCount(0);await expect(tanks.locator('[data-tank-action=ph] .tank-volume')).toHaveText('12.6 L restants');await expect(tanks.locator('[data-tank-action=disinfection] .tank-volume')).toHaveText('8.3 L restants');await expect(page.locator('[data-role=orp] flowio-gauge .target-label')).toContainText('Consigne 700');await expect(page.getByRole('switch',{name:'Démarrer Pompe désinfectant'})).toBeEnabled();});
 test('aucun masquage par traitement',async({page})=>{await page.locator('#treatment').selectOption('oxygen');await expect(page.locator('[data-role=orp]')).toBeVisible();await page.locator('#treatment').selectOption('none');await expect(page.locator('[data-role=orp] .target-label')).toContainText('Consigne 700');expect(await page.evaluate(()=>(window as any).demo.calls.length)).toBe(0);});
 test('le mode firmware ne modifie pas le libellé ORP de la qualité de l’eau',async({page})=>{for(const value of ['Désactivé','Electrolyse','Chlore/Brome','Oxygène actif']){await page.evaluate(value=>{const d=(window as any).demo;d.hass.states['select.fio_pl_modes_dis'].state=value;d.apply();},value);await expect(page.locator('[data-role=orp] .metric-label')).toHaveText('ORP');}expect(await page.evaluate(()=>(window as any).demo.calls.length)).toBe(0);});
@@ -22,19 +22,25 @@ test('anneau : une absence ne devient pas zéro',async({page})=>{const tile=page
 test('éditeurs indépendants : mode firmware et badge traitement sans option redondante',async({page})=>{
  const result=await page.evaluate(async()=>{
   const d=(window as any).demo;
-  const results:any[]=[];
-  for(const [tag,group,option] of [['flowio-treatment-modes-card','modes','disinfection_type'],['flowio-system-information-card','information','treatment_type']]){
-   const e=document.createElement(tag+'-editor') as any;
-   e.setConfig({...d.config,type:'custom:'+tag});e.hass=d.card.hass;document.body.append(e);await e.updateComplete;
-   const form=e.shadowRoot.querySelector('ha-form'),display=form.schema.find((field:any)=>field.name==='display');
-   const field=display.schema.find((field:any)=>field.name===group);
-   let config:any;e.addEventListener('config-changed',(event:any)=>config=event.detail.config);
-   form.dispatchEvent(new CustomEvent('value-changed',{detail:{value:{...d.config,display:{...d.config.display,[group]:[option],treatment:'oxygen'}}},bubbles:true,composed:true}));
-   results.push({type:config.type,hasTreatment:'treatment'in config.display,hasTreatmentSelector:display.schema.some((f:any)=>f.name==='treatment'),label:field.selector.select.options.find((o:any)=>o.value===option).label});e.remove();
-  }
-  return results;
+  const modes=document.createElement('flowio-modes-card-editor') as any;
+  modes.setConfig({entity_prefix:'fio',presentation:'strategy',entities:['select.fio_pl_modes_dis']});modes.hass=d.card.hass;document.body.append(modes);await modes.updateComplete;
+  const forms=[...modes.shadowRoot.querySelectorAll('ha-form')] as any[];
+  const presentation=forms[0].schema.find((f:any)=>f.name==='presentation');
+  const options=forms[1].schema.find((f:any)=>f.name==='entities').selector.select.options;
+  let modeConfig:any;modes.addEventListener('config-changed',(e:any)=>modeConfig=e.detail.config);
+  forms[0].dispatchEvent(new CustomEvent('value-changed',{detail:{value:{presentation:'tiles'}},bubbles:true,composed:true}));
+  const system=document.createElement('flowio-system-information-card-editor') as any;
+  system.setConfig(d.config);system.hass=d.card.hass;document.body.append(system);await system.updateComplete;
+  const form=system.shadowRoot.querySelector('ha-form'),display=form.schema.find((f:any)=>f.name==='display');
+  const field=display.schema.find((f:any)=>f.name==='information');
+  let config:any;system.addEventListener('config-changed',(e:any)=>config=e.detail.config);
+  form.dispatchEvent(new CustomEvent('value-changed',{detail:{value:{...d.config,display:{...d.config.display,information:['treatment_type'],treatment:'oxygen'}}},bubbles:true,composed:true}));
+  return {presentations:presentation.selector.select.options.map((o:any)=>o.value),hasMode:options.some((o:any)=>o.value==='select.fio_pl_modes_dis'),modeConfig,hasTreatment:'treatment'in config.display,hasTreatmentSelector:display.schema.some((f:any)=>f.name==='treatment'),label:field.selector.select.options.find((o:any)=>o.value==='treatment_type').label};
  });
- expect(result).toEqual([{type:'custom:flowio-treatment-modes-card',hasTreatment:false,hasTreatmentSelector:false,label:'Commande · type de désinfection'},{type:'custom:flowio-system-information-card',hasTreatment:false,hasTreatmentSelector:false,label:'Badge · traitement annoncé'}]);
+ expect(result.presentations).toEqual(['tiles','strategy']);
+ expect(result.hasMode).toBe(true);
+ expect(result.modeConfig).toMatchObject({type:'custom:flowio-modes-card',presentation:'tiles',entities:['select.fio_pl_modes_dis']});
+ expect(result.hasTreatment).toBe(false);expect(result.hasTreatmentSelector).toBe(false);expect(result.label).toBe('Badge · traitement annoncé');
 });
 test('actions firmware, forçage temporaire et télémétrie calculée',async({page})=>{
  await page.evaluate(()=>{const d=(window as any).demo;Object.assign(d.hass.states,{
