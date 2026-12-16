@@ -24,6 +24,7 @@ for(const section of sections){
   setConfig(input:unknown){super.setConfig(config(input));}
   protected renderCard(c:PoolConfig,_h:Hass){
    const roles=c.display.measurements;
+   if(section.measurements.length&&!roles.length)return nothing;
 
    if(section.id==='system-information')return html`<ha-card class=fio-card><div class=body><flowio-header-status .hass=${_h} .prefix=${c.entity_prefix} .deviceSlot=${c.device_slot} .heading=${c.title} .information=${c.display.information}></flowio-header-status></div></ha-card>`;
    if(section.id==='diagnostics'){
@@ -34,11 +35,13 @@ for(const section of sections){
    if(section.id==='daily-timing'){
     const d=c.display,treatment=this.treatment(),operations=configuredOperations(c,treatment),inline=inlineOperations(c,treatment),timingOperations=d.operations.filter(operation=>operation!=='reset_disinfection'||treatment!==undefined&&treatment!=='disabled');
     const pumpTimes=[...new Set([...d.timing,...d.operations.flatMap(operation=>operation==='reset_filtration'?['filtration_runtime']:operation==='reset_ph'?['ph_runtime']:operation==='reset_disinfection'?['disinfection_runtime']:[]),...(d.operations.includes('timed_override')?['filtration_schedule']:[])])] as typeof TIMING_ITEMS[number][];
+    if(!pumpTimes.length&&!operations.length&&!this.error)return nothing;
     return html`<ha-card class=fio-card><div class=body>${this.error?html`<p class=warning role=alert>${this.error}</p>`:nothing}<section data-group=overview><flowio-timing .heading=${c.title} .hass=${_h} .items=${pumpTimes} .prefix=${c.entity_prefix} .slots=${c.runtime_slots} .operations=${timingOperations} .showOverride=${d.operations.includes('timed_override')} .operationTargets=${{reset_disinfection:treatment&&treatment!=='disabled'?firmwareOperation(c,'reset_disinfection',treatment):undefined}} @flowio-operation=${(event:Event)=>this.runScheduledOperation(event)} @flowio-open-override=${()=>this.openTimedOverride()}></flowio-timing></section>${operations.length?html`<flowio-firmware-panel .hass=${_h} .prefix=${c.entity_prefix} .mqttTopic=${c.mqtt_topic??''} .deviceSlot=${c.device_slot} .operations=${operations} .inlineOperations=${inline}></flowio-firmware-panel>`:nothing}</div></ha-card>`;
    }
    if(section.id==='chemical-tanks'){
     const treatment=this.treatment(),operations=configuredOperations(c,treatment),inline=inlineOperations(c,treatment);
     const tanks=(['ph_tank_percent','disinfection_tank_percent'] as const).filter(role=>c.display.tanks.includes(role)||c.display.tanks.includes(role==='ph_tank_percent'?'ph_tank':'disinfection_tank'));
+    if(!tanks.length&&!operations.length&&!this.error)return nothing;
     return html`<ha-card class=fio-card><div class=body>${this.error?html`<p class=warning role=alert>${this.error}</p>`:nothing}<section class=tank-pane>${this.heading('mdi:beaker-outline',c.title)}<div class=grid data-group=tanks>${tanks.map(role=>this.tankMeasure(role))}</div></section>${operations.length?html`<flowio-firmware-panel .hass=${_h} .prefix=${c.entity_prefix} .mqttTopic=${c.mqtt_topic??''} .deviceSlot=${c.device_slot} .operations=${operations} .inlineOperations=${inline}></flowio-firmware-panel>`:nothing}</div></ha-card>`;
    }
    return html`<ha-card class=fio-card><div class=body>${this.error?html`<p class=warning role=alert>${this.error}</p>`:nothing}<section class=measurement-section data-section=${section.id==='water-quality'?'quality':'measures'}>${section.id==='water-quality'?html`${this.heading('mdi:water-check-outline',c.title)}<div class=measurement-group data-measurement-group=quality>${this.qualityMeasurements(roles)}</div>`:this.measuresGroup(roles,c.title)}</section></div></ha-card>`;
