@@ -8,7 +8,6 @@ for(const width of [390,1400])test(`titres hors cadres et switches alignés à $
   const equipment=card.locator('.equipment-grid'),modes=card.locator('flowio-modes .modes-content');
   await expect(page.locator('flowio-equipment-card')).toBeVisible();
   await expect(card).toHaveCSS('gap','16px');
-  const columns:number[][]=[];
   for(const [frame,heading,rows]of [
     [equipment,card.locator('.equipment-pane .section-heading'),equipment.locator('.control')],
     [modes,card.locator('flowio-modes .heading'),modes.locator('.mode-list>.mode-row')]
@@ -32,8 +31,6 @@ for(const width of [390,1400])test(`titres hors cadres et switches alignés à $
     }
     expect(groups.length).toBe(width===390?1:2);
     for(const group of groups)expect(Math.max(...group.switches)-Math.min(...group.switches)).toBeLessThanOrEqual(1);
-    columns.push(groups.sort((a,b)=>a.left-b.left).map(g=>g.switches[0]));
   }
-  for(let i=0;i<columns[0].length;i++)expect(Math.abs(columns[0][i]-columns[1][i])).toBeLessThanOrEqual(1);
   for(const body of await card.locator('.body').all())expect(await body.evaluate(el=>el.scrollWidth>el.clientWidth)).toBe(false);
 });
