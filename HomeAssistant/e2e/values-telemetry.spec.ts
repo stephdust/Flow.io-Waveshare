@@ -5,7 +5,7 @@ test('valeurs et télémétrie regroupées, alignées et masquables', async ({ p
   await page.goto('/demo/');
   await page.locator('main').evaluate(element => { (element as HTMLElement).style.maxWidth = 'none'; });
 
-  const card = page.locator('flowio-pool-card');
+  const card = page.locator('flowio-telemetry-card');
   const firmwarePanel = card.locator('flowio-firmware-panel.values-telemetry-panel');
   const valuesPanel = firmwarePanel.locator('[data-panel=values]');
   const dashboardLayout = card.locator('.dashboard-layout');
@@ -30,7 +30,7 @@ test('valeurs et télémétrie regroupées, alignées et masquables', async ({ p
 
   const editor = await page.evaluate(async () => {
     const demo = (window as any).demo;
-    const element = document.createElement('flowio-pool-card-editor') as any;
+    const element = document.createElement('flowio-telemetry-card-editor') as any;
     element.setConfig(demo.config);
     element.hass = demo.card.hass;
     document.body.append(element);
