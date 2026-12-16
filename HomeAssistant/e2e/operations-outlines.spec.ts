@@ -2,12 +2,12 @@ import{test,expect}from'@playwright/test';
 for(const width of [390,1400])test(`titres hors cadres et switches alignés à ${width}px`,async({page})=>{
   await page.setViewportSize({width,height:1800});
   await page.goto('/demo/');
-  const card=page.locator('flowio-pool-card');
-  await expect(card.locator('h2')).toBeVisible();
+  const card=page.locator('#pool-sections');
+  await expect(page.locator('#demo-title')).toBeVisible();
   await page.evaluate(()=>{const d=(window as any).demo;d.config.display.equipment=['filtration','ph_pump','disinfection_pump','heater','lighting','robot','filling','electrolyzer'];if(window.innerWidth>1200)document.querySelector('main')!.style.maxWidth='none';d.apply();});
   const equipment=card.locator('.equipment-grid'),modes=card.locator('flowio-modes .modes-content');
-  await expect(card.locator('.operations-pane')).toHaveCSS('border-top-width','0px');
-  await expect(card.locator('.dashboard-top')).toHaveCSS('gap','18px');
+  await expect(page.locator('flowio-equipment-card')).toBeVisible();
+  await expect(card).toHaveCSS('gap','16px');
   const columns:number[][]=[];
   for(const [frame,heading,rows]of [
     [equipment,card.locator('.equipment-pane .section-heading'),equipment.locator('.control')],
@@ -35,5 +35,5 @@ for(const width of [390,1400])test(`titres hors cadres et switches alignés à $
     columns.push(groups.sort((a,b)=>a.left-b.left).map(g=>g.switches[0]));
   }
   for(let i=0;i<columns[0].length;i++)expect(Math.abs(columns[0][i]-columns[1][i])).toBeLessThanOrEqual(1);
-  expect(await card.locator('.body').evaluate(el=>el.scrollWidth>el.clientWidth)).toBe(false);
+  for(const body of await card.locator('.body').all())expect(await body.evaluate(el=>el.scrollWidth>el.clientWidth)).toBe(false);
 });
