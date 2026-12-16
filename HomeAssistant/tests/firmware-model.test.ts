@@ -30,7 +30,8 @@ it('inclut les entités d’alimentation indépendamment du slot équipement', (
     display: { device_metrics: [], information: ['system'] }
   }));
   expect(bindings).toContainEqual({ id: 'sensor.fio_io_voltage', label: 'Tension', unit: 'V' });
-  expect(bindings).toContainEqual({ id: 'sensor.fio_io_current', label: 'Courant', unit: 'A' });
+  expect(bindings).toContainEqual({ id: 'sensor.fio_io_current', label: 'Courant', unit: 'mA' });
+  expect(bindings).toContainEqual({ id: 'sensor.fio_io_a08', label: 'Puissance', unit: 'W' });
   expect(bindings.some(binding => binding.id === 'sensor.fio_data_328' || binding.id === 'sensor.fio_data_329')).toBe(false);
 });
 
