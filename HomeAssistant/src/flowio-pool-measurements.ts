@@ -20,7 +20,7 @@ for(const section of sections){
  const config=(input:unknown)=>{const raw=input as Partial<PoolConfig>;const d=defaults();const supplied:Partial<PoolConfig['display']>=raw.display??{};return {...normalizeConfig({...raw,title:raw.title??section.title,display:{...d,...('calculated_values' in section?{values_telemetry:supplied.values_telemetry??true}:{}),...Object.fromEntries(Object.keys(d).filter(key=>Array.isArray((d as Record<string,unknown>)[key])&&((d as unknown as Record<string,unknown[]>)[key]).length).map(key=>[key,Array.isArray((supplied as Record<string,unknown>)[key])?(supplied as Record<string,unknown[]>)[key].filter(value=>((d as unknown as Record<string,unknown[]>)[key]).includes(value)):(d as Record<string,unknown>)[key]]))}}),type:'custom:'+tag};};
  class Section extends FlowioPoolCard {
   static getConfigElement(){return document.createElement(tag+'-editor');}
-  static getStubConfig():PoolConfig{return config({title:section.title});}
+  static getStubConfig():PoolConfig{return config({title:section.title,grid_options:{columns:'full'}});}
   setConfig(input:unknown){super.setConfig(config(input));}
   protected renderCard(c:PoolConfig,_h:Hass){
    const roles=c.display.measurements;
