@@ -1,7 +1,7 @@
 # Suivi du chantier Home Assistant
 
 Branche : `feature/home-assistant-cards` — cible finale : `dev`, après validation utilisateur.
-Dernière mise à jour : 2026-12-15.
+Dernière mise à jour : 2026-12-16.
 
 ## Décisions validées
 
@@ -410,3 +410,10 @@ Les dix registrations de flowio-native-specialized.ts existent : programmation m
 - Windows : 136/136 tests hors snapshots validés ; quatre snapshots restent à traiter. Linux à confirmer. Ne pas modifier le design original.
 
 - Audit complémentaire : versions des dépendances verrouillées identiques au fork original (seule version racine différente) ; CSS global de demo/index.html inchangé ; préparation des snapshots Historique équivalente hors remplacement du conteneur Piscine. Le workflow original .github/workflows/ci.yml génère les PNG sous ubuntu-24.04 et exclut @readme-snapshot des tests fonctionnels. Police system-ui dépendante de l'OS : hypothèse de différence Windows/Linux à vérifier par exécution des snapshots sous Linux avant toute actualisation. Conserver les PNG Historique originaux en attendant. Aucun changement de production.
+
+### Validation graphique locale et référence CI — 2026-12-16
+
+- Windows : 136/136 tests fonctionnels ; Linux hors NAS : 136/136. Les erreurs de flux/ZIP sur NAS ne se reproduisent pas hors NAS. Catalogue exact de 38 cartes validé.
+- Dépôt original c5885870 : Historique 1100×1192 sous Docker Noble contre PNG historique 1100×1102 ; résultat identique avec Node 26 et 24.24.0. Installation DejaVu/Ubuntu : 1100×1160, confirmant l'influence des polices. Origine exacte des anciens PNG non établie. Aucun changement de design pour compenser l'environnement.
+- Référence retenue : mcr.microsoft.com/playwright:v1.64.1-noble sans polices supplémentaires, Node 24.24.0, Chromium fourni, disque local. Compilation TypeScript et bundle 897,6 kb réussis ; 4/4 snapshots générés puis suite complète validée localement. Les quatre PNG sont publiés au commit c8bfa843f71b4ce11cf12959d935b766087111a4.
+- CI à réactiver sur push/PR : conserver la matrice de compilation Linux/Windows et macOS facultatif ; exécuter les 140 tests dans Docker Noble, sans actualisation automatique des références. Validation CI et HA réel encore requises avant bêta/fusion. Aucun changement firmware ni publication OTA.
