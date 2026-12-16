@@ -22,7 +22,7 @@ for (const width of [390, 1100]) {
       demo.apply();
     });
 
-    const card = page.locator('flowio-pool-card');
+    const card = page.locator('#pool-sections');
     const timing = card.locator('flowio-timing');
     await expect(timing.getByRole('heading', { name: 'Horaires & durées' })).toBeVisible();
     await expect(timing.locator('.schedule')).toBeVisible();
@@ -73,7 +73,7 @@ test('les actions de remise à zéro affichent leurs durées même sans sélecti
     demo.apply();
   });
 
-  const timing = page.locator('flowio-pool-card flowio-timing');
+  const timing = page.locator('flowio-daily-timing-card flowio-timing');
   await expect(timing.getByRole('heading', { name: 'Horaires & durées' })).toBeVisible();
   await expect(timing.locator('[data-runtime-item=ph_runtime] .runtime-reset')).toBeVisible();
   await expect(timing.locator('[data-runtime-item=filtration_runtime]')).toHaveCount(0);
@@ -100,7 +100,7 @@ test('les actions de réinitialisation ne sont pas affichées dans le panneau Ac
     demo.apply();
   });
 
-  await expect(page.locator('flowio-pool-card flowio-firmware-panel [data-panel=operations]')).toHaveCount(0);
+  await expect(page.locator('flowio-daily-timing-card flowio-firmware-panel [data-panel=operations]')).toHaveCount(0);
 });
 
 test('en mode électrolyse, la remise à zéro désinfection cible le compteur électrolyseur et le remplissage est masqué', async ({ page }) => {
@@ -121,7 +121,7 @@ test('en mode électrolyse, la remise à zéro désinfection cible le compteur �
     demo.apply();
   });
 
-  const card = page.locator('flowio-pool-card');
+  const card = page.locator('#pool-sections');
   await expect(card.locator('[data-tank-action=disinfection] [data-operation=refill_disinfection]')).toHaveCount(0);
   const reset = card.locator('[data-runtime-item=disinfection_runtime] [data-operation=reset_disinfection]');
   await expect(reset).toBeVisible();
