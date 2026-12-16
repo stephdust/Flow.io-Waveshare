@@ -24,7 +24,7 @@ for(const section of sections){
   setConfig(input:unknown){super.setConfig(config(input));}
   protected renderCard(c:PoolConfig,_h:Hass){
    const roles=c.display.measurements;
-   if(section.measurements.length&&!roles.length)return nothing;
+   if(section.measurements.length&&!roles.length&&!c.display.injections.length)return nothing;
 
    if(section.id==='system-information')return html`<ha-card class=fio-card><div class=body><flowio-header-status .hass=${_h} .prefix=${c.entity_prefix} .deviceSlot=${c.device_slot} .heading=${c.title} .information=${c.display.information}></flowio-header-status></div></ha-card>`;
    if(section.id==='diagnostics'){
