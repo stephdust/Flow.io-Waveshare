@@ -1,6 +1,8 @@
 name: Home Assistant cards
 on:
   push:
+    branches-ignore:
+      - 'feature/home-assistant-cards'
     paths:
       - 'HomeAssistant/**'
       - 'platformio.ini'
