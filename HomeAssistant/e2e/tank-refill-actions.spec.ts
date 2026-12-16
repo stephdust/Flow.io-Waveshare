@@ -15,7 +15,7 @@ for (const width of [390, 1100]) {
       demo.apply();
     });
 
-    const card = page.locator('flowio-pool-card');
+    const card = page.locator('#pool-sections');
     const panel = card.locator('flowio-firmware-panel');
     const cases = [
       { tank: 'ph', operation: 'refill_ph', entity: 'sensor.fio_data_115', label: 'Remplir la cuve pH', icon: 'mdi:flask-plus-outline', volume: '12.6 L restants' },
