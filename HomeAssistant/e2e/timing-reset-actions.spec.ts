@@ -22,9 +22,9 @@ for (const width of [390, 1100]) {
       demo.apply();
     });
 
-    const card = page.locator('#pool-sections');
+    const card = page.locator('flowio-daily-timing-card');
     const timing = card.locator('flowio-timing');
-    await expect(timing.getByRole('heading', { name: 'Horaires & durées' })).toBeVisible();
+    await expect(timing.getByRole('heading', { name: 'Horaires et temps de marche' })).toBeVisible();
     await expect(timing.locator('.schedule')).toBeVisible();
 
     const cases = [
@@ -74,7 +74,7 @@ test('les actions de remise à zéro affichent leurs durées même sans sélecti
   });
 
   const timing = page.locator('flowio-daily-timing-card flowio-timing');
-  await expect(timing.getByRole('heading', { name: 'Horaires & durées' })).toBeVisible();
+  await expect(timing.getByRole('heading', { name: 'Horaires et temps de marche' })).toBeVisible();
   await expect(timing.locator('[data-runtime-item=ph_runtime] .runtime-reset')).toBeVisible();
   await expect(timing.locator('[data-runtime-item=filtration_runtime]')).toHaveCount(0);
 });
