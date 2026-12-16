@@ -70,7 +70,7 @@ test('diagnostics système et réseau, avec signal Wi-Fi seulement si disponible
   await expect(page.locator('#events')).toContainText('sensor.fio_wifi_ip');
   await page.keyboard.press('Escape');
   await expect(dialog).toHaveJSProperty('open', false);
-  expect(await page.locator('flowio-system-information-card .hero').evaluate(element => element.scrollWidth > element.clientWidth + 1)).toBe(false);
+  expect(await page.locator('flowio-system-information-card flowio-header-status').evaluate(element => element.scrollWidth > element.clientWidth + 1)).toBe(false);
 });
 
 test('masque la ligne de signal Wi-Fi lorsque sa valeur est absente', async ({ page }) => {
