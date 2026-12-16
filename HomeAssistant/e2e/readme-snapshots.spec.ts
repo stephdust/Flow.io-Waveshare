@@ -7,7 +7,7 @@ async function prepareCards(page: Page) {
   await preview(page, true);
   await page.evaluate(() => {
     document.querySelector('main')!.style.maxWidth = '1100px';
-    const grid = document.querySelector('flowio-pool-card')!.parentElement!;
+    const grid = document.querySelector('#pool-sections')!.parentElement!;
     grid.style.cssText = 'display:block;align-items:start';
   });
   await page.evaluate(async () => { await document.fonts.ready; });
@@ -16,7 +16,7 @@ async function prepareCards(page: Page) {
 
 test('README pool-card snapshot @readme-snapshot', async ({ page }) => {
   await prepareCards(page);
-  await expect(page.locator('flowio-pool-card')).toHaveScreenshot('flowio-pool-card.png', { animations: 'disabled', caret: 'hide' });
+  await expect(page.locator('#pool-sections')).toHaveScreenshot('flowio-independent-cards.png', { animations: 'disabled', caret: 'hide' });
 });
 
 test('README history-card snapshot @readme-snapshot', async ({ page }) => {
@@ -27,7 +27,7 @@ test('README history-card snapshot @readme-snapshot', async ({ page }) => {
 test('README pool-card dark snapshot @readme-snapshot', async ({ page }) => {
   await prepareCards(page);
   await page.locator('#theme').click();
-  await expect(page.locator('flowio-pool-card')).toHaveScreenshot('flowio-pool-card-dark.png', { animations: 'disabled', caret: 'hide' });
+  await expect(page.locator('#pool-sections')).toHaveScreenshot('flowio-independent-cards-dark.png', { animations: 'disabled', caret: 'hide' });
 });
 
 test('README history-card dark snapshot @readme-snapshot', async ({ page }) => {
