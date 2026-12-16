@@ -18,6 +18,7 @@ import './flowio-maintenance-alarms';
 
 class FlowioFirmwarePanel extends LitElement {
   static properties = {
+    heading: { type: String },
     hass: { attribute: false },
     prefix: { type: String },
     mqttTopic: { type: String },
@@ -36,6 +37,7 @@ class FlowioFirmwarePanel extends LitElement {
     ready: { state: true }
   };
 
+  heading = 'Valeurs et télémétrie';
   declare hass?: Hass;
   prefix = '';
   mqttTopic = '';
@@ -317,7 +319,7 @@ class FlowioFirmwarePanel extends LitElement {
   private valuesView() {
     if (!this.calculatedValues.length && !this.deviceMetrics.length) return nothing;
     return html`<section class="panel" data-panel="values">
-      <h3><ha-icon icon="mdi:chart-box-outline" aria-hidden="true"></ha-icon>Valeurs et télémétrie</h3>
+      <h3><ha-icon icon="mdi:chart-box-outline" aria-hidden="true"></ha-icon>${this.heading}</h3>
       <div class="value-grid">
         ${this.calculatedValues.map(value => {
           const entityId = calculatedValueId(this.prefix, value);
