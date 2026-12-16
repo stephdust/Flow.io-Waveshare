@@ -417,3 +417,9 @@ Les dix registrations de flowio-native-specialized.ts existent : programmation m
 - Dépôt original c5885870 : Historique 1100×1192 sous Docker Noble contre PNG historique 1100×1102 ; résultat identique avec Node 26 et 24.24.0. Installation DejaVu/Ubuntu : 1100×1160, confirmant l'influence des polices. Origine exacte des anciens PNG non établie. Aucun changement de design pour compenser l'environnement.
 - Référence retenue : mcr.microsoft.com/playwright:v1.64.1-noble sans polices supplémentaires, Node 24.24.0, Chromium fourni, disque local. Compilation TypeScript et bundle 897,6 kb réussis ; 4/4 snapshots générés puis suite complète validée localement. Les quatre PNG sont publiés au commit c8bfa843f71b4ce11cf12959d935b766087111a4.
 - CI à réactiver sur push/PR : conserver la matrice de compilation Linux/Windows et macOS facultatif ; exécuter les 140 tests dans Docker Noble, sans actualisation automatique des références. Validation CI et HA réel encore requises avant bêta/fusion. Aucun changement firmware ni publication OTA.
+
+### CI rétablie et validée — 2026-12-16
+
+- Workflow réactivé 23a46881 ; premier run 49775845884 : Linux/Windows et paquet OK, Docker non lancé (continuations shell doublées). Correction 1ae2c6833d8442c23ef142fe79e37c5d4c5e5273.
+- Run 49776396460 : Linux, Windows, paquet Marketplace et navigateur SUCCESS ; Node 24.24.0, 140/140 Playwright en 1,2 min, deux workers, --update-snapshots=none. Guard 49776396477 SUCCESS. macOS facultatif non exécuté.
+- Feu vert pour préparer une nouvelle bêta via PlatformIO sur la branche dédiée, sans remplacement de release existante. Validation réelle HA et fusion restent ouvertes. Aucun changement firmware/main/dev.
