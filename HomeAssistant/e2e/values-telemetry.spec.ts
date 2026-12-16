@@ -14,9 +14,14 @@ test('valeurs et télémétrie regroupées, alignées et masquables', async ({ p
   const panelBox = (await firmwarePanel.boundingBox())!;
   const layoutBox = (await dashboardLayout.boundingBox())!;
   const qualityBox = (await quality.boundingBox())!;
-  expect(Math.abs(panelBox.x - layoutBox.x)).toBeLessThanOrEqual(1);
-  expect(Math.abs(panelBox.x - qualityBox.x)).toBeLessThanOrEqual(1);
-  expect(Math.abs(panelBox.width - layoutBox.width)).toBeLessThanOrEqual(1);
+  expect(Math.abs(layoutBox.x - qualityBox.x)).toBeLessThanOrEqual(1);
+  expect(Math.abs(layoutBox.width - qualityBox.width)).toBeLessThanOrEqual(1);
+  const leftInset = panelBox.x - layoutBox.x;
+  const rightInset = layoutBox.x + layoutBox.width - panelBox.x - panelBox.width;
+  expect(leftInset).toBeGreaterThanOrEqual(0);
+  expect(rightInset).toBeGreaterThanOrEqual(0);
+  expect(Math.abs(leftInset - rightInset)).toBeLessThanOrEqual(1);
+  expect(await dashboardLayout.evaluate(el => el.scrollWidth > el.clientWidth)).toBe(false);
   const valuesBox = (await valuesPanel.boundingBox())!;
   expect(Math.abs(valuesBox.x - panelBox.x)).toBeLessThanOrEqual(1);
   expect(Math.abs(valuesBox.width - panelBox.width)).toBeLessThanOrEqual(1);
