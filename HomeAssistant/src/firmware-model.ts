@@ -111,7 +111,8 @@ export function powerBindings(prefix: string) {
   const stem = prefix ? `${prefix}_` : '';
   return [
     { id: `sensor.${stem}io_voltage`, label: 'Tension', unit: 'V' },
-    { id: `sensor.${stem}io_current`, label: 'Courant', unit: 'A' }
+    { id: `sensor.${stem}io_current`, label: 'Courant', unit: 'mA' },
+    { id: `sensor.${stem}io_a08`, label: 'Puissance', unit: 'W' }
   ];
 }
 
