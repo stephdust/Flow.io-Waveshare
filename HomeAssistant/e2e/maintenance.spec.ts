@@ -91,7 +91,7 @@ test('changer ou retirer mqtt_topic ferme les anciennes souscriptions sans accep
 test('éditeur : mqtt_topic est enregistré dans config-changed', async ({ page }) => {
   await setup(page, 'pool/controller');
   const result = await page.evaluate(async () => {
-    const d = (window as any).demo, editor = document.createElement('flowio-pool-card-editor') as any;
+    const d = (window as any).demo, editor = document.createElement('flowio-daily-timing-card-editor') as any;
     editor.setConfig(d.config); editor.hass = d.card.hass; document.body.append(editor);
     await editor.updateComplete;
     const form = editor.shadowRoot.querySelector('ha-form');
