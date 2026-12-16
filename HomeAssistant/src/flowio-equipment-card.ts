@@ -1,5 +1,5 @@
 import {effectiveEquipmentEntities} from './equipment-model';
-import {html} from 'lit';
+import {html,nothing} from 'lit';
 import {FlowioPoolCard} from './flowio-pool-card';
 import {normalizeConfig,idFor,DISPLAY_OPTIONS,type PoolConfig,type Hass} from './model';
 import {treatmentFromFirmware} from './modes-model';
@@ -15,6 +15,7 @@ export function normalizeEquipmentConfig(input: unknown,type='custom:flowio-equi
 }
 class EquipmentControls extends FlowioPoolCard {
   protected renderCard(c:PoolConfig,_h:Hass){
+    if(!c.display.equipment.length&&!this.error)return nothing;
     return html`<ha-card class=fio-card><div class=body>${this.error?html`<p class=warning role=alert>${this.error}</p>`:null}<section class=operations-pane><section class=equipment-pane>${this.heading('mdi:tune-variant',c.title)}<div class=equipment-grid>${c.display.equipment.map(role=>this.control(role))}</div></section></section></div></ha-card>`;
   }
 }
