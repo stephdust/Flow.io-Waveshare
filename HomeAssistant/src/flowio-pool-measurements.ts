@@ -17,7 +17,7 @@ const sections=[
 for(const section of sections){
  const tag='flowio-'+section.id+'-card';
  const defaults=()=>({...Object.fromEntries(Object.keys(DISPLAY_OPTIONS).map(key=>[key,[]])),values_telemetry:false,measurements:[...section.measurements],...('injections' in section?{injections:[...section.injections],setpoints:[...section.setpoints]}:{}),...('tanks' in section?{tanks:[...section.tanks],operations:[...section.operations]}:{}),...('timing' in section?{timing:[...section.timing],operations:[...section.operations]}:{}),...('calculated_values' in section?{calculated_values:[...section.calculated_values],device_metrics:[...section.device_metrics],values_telemetry:true}:{}),...('information' in section?{information:[...section.information]}:{})});
- const config=(input:unknown)=>{const raw=input as Partial<PoolConfig>;const d=defaults();const supplied:Partial<PoolConfig['display']>=raw.display??{};return {...normalizeConfig({...raw,title:raw.title??section.title,display:{...d,...('calculated_values' in section?{values_telemetry:supplied.values_telemetry??true}:{}),...Object.fromEntries(Object.keys(d).filter(key=>Array.isArray((d as Record<string,unknown>)[key])&&((d as unknown as Record<string,unknown[]>)[key]).length).map(key=>[key,Array.isArray((supplied as Record<string,unknown>)[key])?(supplied as Record<string,unknown[]>)[key].filter(value=>((d as unknown as Record<string,unknown[]>)[key]).includes(value)):(d as Record<string,unknown>)[key]]))}}),type:'custom:'+tag};};
+ const config=(input:unknown)=>{const raw=input as Partial<PoolConfig>;const d=section.id==='diagnostics'?normalizeConfig({}).display:defaults();const supplied:Partial<PoolConfig['display']>=raw.display??{};return {...normalizeConfig({...raw,title:raw.title??section.title,display:{...d,...('calculated_values' in section||section.id==='diagnostics'?{values_telemetry:supplied.values_telemetry??true}:{}),...Object.fromEntries(Object.keys(d).filter(key=>Array.isArray((d as Record<string,unknown>)[key])&&((d as unknown as Record<string,unknown[]>)[key]).length).map(key=>[key,Array.isArray((supplied as Record<string,unknown>)[key])?(supplied as Record<string,unknown[]>)[key].filter(value=>((d as unknown as Record<string,unknown[]>)[key]).includes(value)):(d as Record<string,unknown>)[key]]))}}),type:'custom:'+tag};};
  class Section extends FlowioPoolCard {
   static getConfigElement(){return document.createElement(tag+'-editor');}
   static getStubConfig():PoolConfig{return config({title:section.title,grid_options:{columns:'full'}});}
@@ -28,7 +28,7 @@ for(const section of sections){
 
    if(section.id==='system-information')return html`<ha-card class=fio-card><div class=body><flowio-header-status .hass=${_h} .prefix=${c.entity_prefix} .deviceSlot=${c.device_slot} .heading=${c.title} .information=${c.display.information}></flowio-header-status></div></ha-card>`;
    if(section.id==='diagnostics'){
-    const bindings=expectedBindings({...c,display:normalizeConfig({}).display},_h).filter(binding=>!binding.id.endsWith('wifi_rssi')||available(_h.states[binding.id])),missing=bindings.filter(b=>!_h.states[b.id]).length;
+    const bindings=expectedBindings(c,_h).filter(binding=>!binding.id.endsWith('wifi_rssi')||available(_h.states[binding.id])),missing=bindings.filter(b=>!_h.states[b.id]).length;
     return html`<ha-card class=fio-card><div class=body>${missing?html`<details><summary>${c.title} · ${missing} entité(s) absente(s)</summary>${bindings.map(b=>html`<div class=diagnostic><span>${b.label} · ${entityStatus(_h.states[b.id])} · ${_h.states[b.id]?.state??'—'}</span><code>${b.id}</code></div>`)}<p class=muted>Échelles graphiques uniquement. Horaires calculés et compteurs journaliers sont distincts. Les sécurités restent dans Flow.io.</p></details>`:nothing}</div></ha-card>`;
    }
    if(section.id==='telemetry')return html`<ha-card class=fio-card><div class=body>${c.display.values_telemetry&&(c.display.calculated_values.length||c.display.device_metrics.length)?html`<flowio-firmware-panel class=values-telemetry-panel .heading=${c.title} .hass=${_h} .prefix=${c.entity_prefix} .calculatedValues=${c.display.calculated_values} .deviceMetrics=${c.display.device_metrics} .deviceSlot=${c.device_slot}></flowio-firmware-panel>`:nothing}</div></ha-card>`;
@@ -49,8 +49,8 @@ for(const section of sections){
  }
  class Editor extends FlowioPoolCardEditor {
   protected diagnosticSlots(){return section.id==='diagnostics';}
-  protected displayGroups():DisplayGroup[]{const d=defaults() as Record<string,unknown>;return (Object.keys(DISPLAY_OPTIONS) as DisplayGroup[]).filter(key=>Array.isArray(d[key])&&(d[key] as unknown[]).length>0);}
-  protected displayChoices(name:DisplayGroup):readonly string[]{return (defaults() as Record<string,unknown>)[name] as string[];}
+  protected displayGroups():DisplayGroup[]{const d=(section.id==='diagnostics'?normalizeConfig({}).display:defaults()) as Record<string,unknown>;return (Object.keys(DISPLAY_OPTIONS) as DisplayGroup[]).filter(key=>Array.isArray(d[key])&&(d[key] as unknown[]).length>0);}
+  protected displayChoices(name:DisplayGroup):readonly string[]{return ((section.id==='diagnostics'?normalizeConfig({}).display:defaults()) as Record<string,unknown>)[name] as string[];}
   setConfig(input:unknown){super.setConfig(config(input));}
   dispatchEvent(event:Event){if(event.type==='config-changed'&&event instanceof CustomEvent&&event.detail?.config)return super.dispatchEvent(new CustomEvent(event.type,{detail:{config:config(event.detail.config)},bubbles:true,composed:true}));return super.dispatchEvent(event);}
  }
