@@ -3,7 +3,7 @@ import { test, expect } from '@playwright/test';
 for (const prefix of ['fio', 'piscine']) {
   test(`sélecteurs synchronisés après annulation et états externes ${prefix}`, async ({ page }) => {
     await page.goto('/demo/');
-    await expect(page.locator('flowio-pool-card h2')).toBeVisible();
+    await expect(page.locator('#demo-title')).toBeVisible();
     await page.locator('#prefix').selectOption(prefix);
     await page.evaluate(prefix => {
       const demo = (window as any).demo;
