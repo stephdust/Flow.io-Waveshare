@@ -402,3 +402,9 @@ Les dix registrations de flowio-native-specialized.ts existent : programmation m
 - Playwright Windows : 129/140 (14,5 s). Corrections suivantes : accents des modes autonomes, ordre canonique des mesures, sélecteurs limités aux mesures et au contenu rendu, contrôle des grilles réelles et alignement des switches à l'intérieur de chaque carte autonome. Compilation et tests à confirmer sous Windows/Linux. Quatre snapshots restent à comparer visuellement avant actualisation.
 
 - Playwright Windows : 135/140. Six scénarios supplémentaires validés. Dernier défaut hors snapshots : panneau équipements vide, corrigé dans EquipmentControls (9ecc6dc4), sans modification du test. Validation Windows/Linux en attente. Quatre snapshots clair/sombre Piscine/Historique à comparer avant actualisation.
+
+### Référence graphique originale — 2026-12-16
+
+- Référence officielle : https://github.com/stephdust/flowio-home-assistant-cards (fork de christophebelmont/flowio-home-assistant-cards). Les deux branches main sont synchronisées au commit c588587012d0fb5dffd3c44720179caecbfffcfd lors de la vérification.
+- Au commit 3166c7e0, flowio-history-card.ts, flowio-history-chart.ts, card-styles.ts, playwright.config.ts et les deux PNG Historique sont identiques par SHA Git à cette référence. Le facteur de police 1,32 est original. demo/index.html, package.json et package-lock.json diffèrent : audit à poursuivre avant toute modification des snapshots Historique.
+- Windows : 136/136 tests hors snapshots validés ; quatre snapshots restent à traiter. Linux à confirmer. Ne pas modifier le design original.
