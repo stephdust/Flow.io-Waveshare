@@ -8,8 +8,8 @@ test('valeurs et télémétrie regroupées, alignées et masquables', async ({ p
   const card = page.locator('flowio-telemetry-card');
   const firmwarePanel = card.locator('flowio-firmware-panel.values-telemetry-panel');
   const valuesPanel = firmwarePanel.locator('[data-panel=values]');
-  const dashboardLayout = card.locator('.dashboard-layout');
-  const quality = card.locator('.measurement-groups');
+  const dashboardLayout = card.locator('.body');
+  const quality = page.locator('flowio-water-quality-card .body');
   await expect(valuesPanel).toBeVisible();
   const panelBox = (await firmwarePanel.boundingBox())!;
   const layoutBox = (await dashboardLayout.boundingBox())!;
