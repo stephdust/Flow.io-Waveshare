@@ -1,6 +1,6 @@
 import{test,expect}from'@playwright/test';
 test('Modes : dialogue, boutons, formulaire et retours natifs ; commande confirmée par HA',async({page})=>{
- await page.goto('/demo/');await expect(page.locator('flowio-pool-card h2')).toBeVisible();const modes=page.locator('flowio-modes');
+ await page.goto('/demo/');await expect(page.locator('#demo-title')).toBeVisible();const modes=page.locator('flowio-modes');
  await expect(modes.locator('ha-button.strategy')).toHaveCount(1);await expect(modes.locator('ha-dialog')).toHaveCount(1);await modes.getByRole('button',{name:'Stratégie de traitement',exact:true}).click();
  await expect(modes.locator('ha-dialog')).toHaveJSProperty('open',true);await expect(modes.locator('.select-row ha-form').first()).toBeVisible();
  const select=modes.getByRole('combobox',{name:'Type de désinfection',exact:true});await expect(select).toHaveValue('Chlore/Brome');
@@ -11,7 +11,7 @@ test('Modes : dialogue, boutons, formulaire et retours natifs ; commande confirm
 });
 test('Modes : valeur hors options refusée sans appel de service',async({page})=>{
  const confirmations:string[]=[];page.on('dialog',async dialog=>{confirmations.push(dialog.message());await dialog.dismiss();});
- await page.goto('/demo/');await expect(page.locator('flowio-pool-card h2')).toBeVisible();const modes=page.locator('flowio-modes');await modes.getByRole('button',{name:'Stratégie de traitement',exact:true}).click();
+ await page.goto('/demo/');await expect(page.locator('#demo-title')).toBeVisible();const modes=page.locator('flowio-modes');await modes.getByRole('button',{name:'Stratégie de traitement',exact:true}).click();
  const form=modes.locator('[data-mode=disinfection_type] ha-form');await expect(form).toHaveCount(1);await expect(form).toBeVisible();
  await form.evaluate(el=>el.dispatchEvent(new CustomEvent('value-changed',{detail:{value:{value:'Valeur non autorisée'}},bubbles:true,composed:true})));
  await expect(form).toHaveJSProperty('data',{value:'Chlore/Brome'});await expect(modes.getByRole('combobox',{name:'Type de désinfection',exact:true})).toHaveValue('Chlore/Brome');
