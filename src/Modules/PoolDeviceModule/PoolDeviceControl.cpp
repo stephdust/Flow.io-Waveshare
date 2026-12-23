@@ -242,7 +242,7 @@ PoolDeviceSvcStatus PoolDeviceModule::svcSetManualRunningImpl_(uint8_t slot, uin
 PoolDeviceSvcStatus PoolDeviceModule::svcSetRunningAtSetpointImpl_(uint8_t slot, uint8_t on, float setpoint)
 { return setRunning_(slot, on, false, &setpoint); }
 
-PoolDeviceSvcStatus PoolDeviceModule::setRunning_(uint8_t slot, uint8_t on, bool manual, const float* setpoint)
+PoolDeviceSvcStatus PoolDeviceModule::setRunning_(uint8_t slot, uint8_t on, bool manual, const float* setpoint, PoolRefusal* refusal)
 {
     if (!lockState_()) return POOLDEV_SVC_ERR_NOT_READY;
     if (slot >= POOL_DEVICE_MAX || !slots_[slot].used) { unlockState_(); return POOLDEV_SVC_ERR_UNKNOWN_SLOT; }
@@ -252,7 +252,7 @@ PoolDeviceSvcStatus PoolDeviceModule::setRunning_(uint8_t slot, uint8_t on, bool
     // configuration changed since the previous control tick.
     (void)configurationSetpoint_(slot, target.setpoint);
     if (setpoint) target.setpoint = *setpoint;
-    const auto result = setTarget_(slot, &target, manual);
+    const auto result = setTarget_(slot, &target, manual, refusal);
     unlockState_();
     return result;
 }
@@ -260,12 +260,13 @@ PoolDeviceSvcStatus PoolDeviceModule::setRunning_(uint8_t slot, uint8_t on, bool
 PoolDeviceSvcStatus PoolDeviceModule::svcSetTargetImpl_(uint8_t slot, const PoolDeviceTarget* target)
 { return setTarget_(slot, target, false); }
 
-PoolDeviceSvcStatus PoolDeviceModule::setTarget_(uint8_t slot, const PoolDeviceTarget* target, bool manual)
+PoolDeviceSvcStatus PoolDeviceModule::setTarget_(uint8_t slot, const PoolDeviceTarget* target, bool manual, PoolRefusal* refusal)
 {
     if (!target) return POOLDEV_SVC_ERR_INVALID_ARG;
     if (manual && poolConfigurationSvc_ && poolConfigurationSvc_->manualControlAllowed &&
         !poolConfigurationSvc_->manualControlAllowed(poolConfigurationSvc_->ctx, slot))
     {
+        if (refusal) *refusal = PoolRefusal::Manual;
         return POOLDEV_SVC_ERR_INTERLOCK;
     }
     if (!lockState_()) {
@@ -295,12 +296,15 @@ PoolDeviceSvcStatus PoolDeviceModule::setTarget_(uint8_t slot, const PoolDeviceT
     if (target->running) {
         if (!s.def.enabled) return finish(POOLDEV_SVC_ERR_DISABLED);
         if (maxUptimeReached_(s)) return finish(POOLDEV_SVC_ERR_MAX_UPTIME);
-        if (s.driverConfig.serial.model == PoolSerialModel::Polytropic && poolFlowProtectionActive(s.feedback.telemetry))
+        if (s.driverConfig.serial.model == PoolSerialModel::Polytropic && poolFlowProtectionActive(s.feedback.telemetry)) {
+            if (refusal) *refusal = PoolRefusal::Flow;
             return finish(POOLDEV_SVC_ERR_INTERLOCK);
+        }
         if (!dependenciesSatisfied_(slot, s.effective.running)) {
             if (s.bootResumePending && !manual && target->running == s.desired.running &&
                 target->setpoint == s.desired.setpoint && target->mode == s.desired.mode)
                 return finish(POOLDEV_SVC_OK);
+            if (refusal) *refusal = PoolRefusal::Dependency;
             s.interlockState = PoolInterlockState::StartRejected;
             tickDevices_(millis(), false);
             return finish(POOLDEV_SVC_ERR_INTERLOCK);

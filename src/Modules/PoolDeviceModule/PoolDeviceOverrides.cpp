@@ -1,4 +1,5 @@
 #include "PoolDeviceModule.h"
+#include "PoolCommandMessage.h"
 #include "Core/ErrorCodes.h"
 #include "Core/SpiRamJsonDocument.h"
 #include "Core/NvsKeys.h"
@@ -40,15 +41,21 @@ bool PoolDeviceModule::overrideSupported_(uint8_t slot) const
     return true;
 }
 
-bool PoolDeviceModule::overrideDependenciesSatisfied_(uint8_t slot) const
+bool PoolDeviceModule::overrideDependenciesSatisfied_(uint8_t slot, PoolRefusal* refusal) const
 {
-    if (!dependenciesSatisfied_(slot)) return false;
+    if (!dependenciesSatisfied_(slot)) {
+        if (refusal) *refusal = PoolRefusal::Dependency;
+        return false;
+    }
     const auto required = slots_[slot].overridePolicy.requiredOnMask;
     for (uint8_t i = 0; i < POOL_DEVICE_MAX; ++i) {
         if (!(required & (uint32_t(1) << i))) continue;
         const auto& parent = slots_[i];
         if (!parent.used || !parent.def.enabled || !parent.driverReady || !parent.actualOn ||
-            parent.feedback.error || parent.feedback.quality == PoolFeedbackQuality::Stale || maxUptimeReached_(parent)) return false;
+            parent.feedback.error || parent.feedback.quality == PoolFeedbackQuality::Stale || maxUptimeReached_(parent)) {
+            if (refusal) *refusal = PoolRefusal::Filtration;
+            return false;
+        }
     }
     return true;
 }
@@ -283,7 +290,12 @@ bool PoolDeviceModule::cmdOverrideSelect_(void* ctx, const CommandRequest& req, 
 bool PoolDeviceModule::svcOverrideCommandImpl_(const CommandRequest& req, char* reply, size_t replyLen, ActuatorOverrideCommand action)
 {
     if (!lockState_()) { writeErrorJson(reply, replyLen, ErrorCode::NotReady, "pooldevice.override"); return false; }
-    auto fail = [&](ErrorCode code) { unlockState_(); writeErrorJson(reply, replyLen, code, "pooldevice.override"); return false; };
+    using R = PoolRefusal;
+    auto fail = [&](ErrorCode code, R reason = R::None) {
+        unlockState_();
+        writePoolRefusal(reply, replyLen, code, "pooldevice.override", reason);
+        return false;
+    };
     SpiRamJsonDocument doc(768);
     const char* json = req.args ? req.args : req.json;
     if (json && deserializeJson(doc, json)) return fail(ErrorCode::BadCmdJson);
@@ -322,8 +334,12 @@ bool PoolDeviceModule::svcOverrideCommandImpl_(const CommandRequest& req, char* 
             if (!overrideSupported_(slot)) return fail(ErrorCode::NotReady);
             const uint32_t binding = overrideBinding_(slot);
             if (!binding) return fail(ErrorCode::NotReady);
-            if (!s.def.enabled) return fail(ErrorCode::Disabled);
-            if (!runtimeReady_ || !writesEnabled_ || !s.driverReady || !s.overridePolicy.ready || s.overrideTimer.pendingSave() || !overrideUtc_()) return fail(ErrorCode::NotReady);
+            if (!s.def.enabled) return fail(ErrorCode::Disabled, R::Disabled);
+            if (!runtimeReady_ || !writesEnabled_) return fail(ErrorCode::NotReady, R::Startup);
+            if (!s.driverReady) return fail(ErrorCode::NotReady, R::Driver);
+            if (!s.overridePolicy.ready) return fail(ErrorCode::NotReady, R::Startup);
+            if (s.overrideTimer.pendingSave()) return fail(ErrorCode::NotReady, R::Pending);
+            if (!overrideUtc_()) return fail(ErrorCode::NotReady, R::Clock);
             bool value = action == ActuatorOverrideCommand::On;
             if (action == ActuatorOverrideCommand::FromArgs) {
                 if (!explicitSlot || !args["value"].is<bool>()) return fail(ErrorCode::BadCmdJson);
@@ -342,11 +358,21 @@ bool PoolDeviceModule::svcOverrideCommandImpl_(const CommandRequest& req, char* 
             target.running = value;
             if (!validatePoolTarget(s.driverConfig, target)) return fail(ErrorCode::BadCmdJson);
             const bool serial = s.driverConfig.capabilities.kind == PoolControlKind::Rs485;
-            if ((value && (!s.overridePolicy.allowOn || !overrideDependenciesSatisfied_(slot) || maxUptimeReached_(s) ||
-                s.feedback.error || s.feedback.quality == PoolFeedbackQuality::Stale ||
-                (serial && (!s.feedback.observedValid || s.feedback.communicationLost ||
-                    (s.driverConfig.serial.model == PoolSerialModel::Polytropic && poolFlowProtectionActive(s.feedback.telemetry)))))) ||
-                (!value && !s.overridePolicy.allowOff)) return fail(ErrorCode::InterlockBlocked);
+            if (value) {
+                constexpr auto blocked = ErrorCode::InterlockBlocked;
+                if (!s.overridePolicy.allowOn) return fail(blocked, s.overridePolicy.onRefusal);
+                R reason = R::Dependency;
+                if (!overrideDependenciesSatisfied_(slot, &reason)) return fail(blocked, reason);
+                if (maxUptimeReached_(s)) return fail(blocked, R::Limit);
+                if (s.feedback.error) return fail(blocked, R::Fault);
+                if (s.feedback.quality == PoolFeedbackQuality::Stale ||
+                    (serial && (!s.feedback.observedValid || s.feedback.communicationLost)))
+                    return fail(blocked, R::Feedback);
+                if (serial && s.driverConfig.serial.model == PoolSerialModel::Polytropic &&
+                    poolFlowProtectionActive(s.feedback.telemetry)) return fail(blocked, R::Flow);
+            } else if (!s.overridePolicy.allowOff) {
+                return fail(ErrorCode::InterlockBlocked, s.overridePolicy.offRefusal);
+            }
             s.interlockState = PoolInterlockState::Ready;
             const bool previousBaseline = s.overrideBaseline;
             s.overrideBaseline = s.desiredOn;

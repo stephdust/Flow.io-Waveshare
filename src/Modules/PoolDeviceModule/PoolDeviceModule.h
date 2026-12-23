@@ -241,7 +241,7 @@ private:
     void registerOverrideHa_();
     bool overrideSupported_(uint8_t slot) const;
     uint32_t overrideBinding_(uint8_t slot) const;
-    bool overrideDependenciesSatisfied_(uint8_t slot) const;
+    bool overrideDependenciesSatisfied_(uint8_t slot, PoolRefusal* refusal = nullptr) const;
     uint64_t overrideUtc_() const;
     bool resolveOverride_(uint8_t slot, bool safe, uint64_t now, bool& refreshCountdown);
     static bool saveOverride_(void*, const uint8_t*, size_t);
@@ -258,9 +258,11 @@ private:
     char overrideOptions_[1536]{};
     PoolDeviceSvcStatus svcSetRunningImpl_(uint8_t slot, uint8_t on);
     PoolDeviceSvcStatus svcSetManualRunningImpl_(uint8_t slot, uint8_t on);
-    PoolDeviceSvcStatus setRunning_(uint8_t slot, uint8_t on, bool manual, const float* setpoint = nullptr);
+    PoolDeviceSvcStatus setRunning_(uint8_t slot, uint8_t on, bool manual, const float* setpoint = nullptr,
+                                    PoolRefusal* refusal = nullptr);
     PoolDeviceSvcStatus svcSetRunningAtSetpointImpl_(uint8_t slot, uint8_t on, float setpoint);
-    PoolDeviceSvcStatus setTarget_(uint8_t slot, const PoolDeviceTarget* target, bool manual);
+    PoolDeviceSvcStatus setTarget_(uint8_t slot, const PoolDeviceTarget* target, bool manual,
+                                   PoolRefusal* refusal = nullptr);
     PoolDeviceSvcStatus svcSetWritesEnabledImpl_(uint8_t enabled);
     uint8_t svcWritesEnabledImpl_() const;
     PoolDeviceSvcStatus svcRefillTankImpl_(uint8_t slot, float remainingL);

@@ -6,6 +6,13 @@ enum class ActuatorOverrideCommand : uint8_t { FromArgs, On, Off, Release, Durat
 enum class ActuatorControlMode : uint8_t { Guided, Forced, WaitingTime, PersistenceError };
 enum class ActuatorOverrideReason : uint8_t { None, Expired, Released, Safety, Configuration, ClockInvalid };
 
+// Display only. Never used to authorize an action.
+enum class PoolRefusal : uint8_t {
+    None, Manual, Pressure, LowPressure, HighPressure, Freeze, Water, Cold, Heat, Ph,
+    PhTank, Tank, Orp, Level, Full, Timeout, Dependency, Filtration, Limit,
+    Flow, Disabled, Fault, Feedback, Clock, Pending, Startup, Driver
+};
+
 // Controller policy is independent of the temporary request. Hardware interlocks
 // are always checked by PoolDevice after this policy and the lease are applied.
 struct ActuatorOverridePolicy {
@@ -14,6 +21,8 @@ struct ActuatorOverridePolicy {
     bool allowOn = true;
     bool allowOff = true;
     uint32_t requiredOnMask = 0;
+    PoolRefusal onRefusal = PoolRefusal::None;
+    PoolRefusal offRefusal = PoolRefusal::None;
 };
 
 struct ActuatorControlState {

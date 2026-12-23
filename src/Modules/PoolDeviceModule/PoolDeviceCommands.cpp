@@ -4,6 +4,7 @@
  */
 
 #include "PoolDeviceModule.h"
+#include "PoolCommandMessage.h"
 #include "Core/Values/VolumeUnits.h"
 #include "Core/ErrorCodes.h"
 #include "Domain/Pool/PoolIds.h"
@@ -168,6 +169,7 @@ bool PoolDeviceModule::handlePoolWrite_(const CommandRequest& req, char* reply, 
         return false;
     }
 
+    PoolRefusal refusal = PoolRefusal::None;
     PoolDeviceSvcStatus st;
     if (args.containsKey("setpoint") || args.containsKey("mode")) {
         if ((args.containsKey("setpoint") && !args["setpoint"].is<float>()) ||
@@ -180,9 +182,9 @@ bool PoolDeviceModule::handlePoolWrite_(const CommandRequest& req, char* reply, 
         target.running = requested;
         if (args.containsKey("setpoint")) target.setpoint = args["setpoint"].as<float>();
         if (args.containsKey("mode")) target.mode = args["mode"].as<uint8_t>();
-        st = setTarget_(slot, &target, true);
+        st = setTarget_(slot, &target, true, &refusal);
         unlockState_();
-    } else st = svcSetManualRunningImpl_(slot, requested ? 1U : 0U);
+    } else st = setRunning_(slot, requested ? 1U : 0U, true, nullptr, &refusal);
     if (st != POOLDEV_SVC_OK) {
         ErrorCode code = ErrorCode::Failed;
         if (st == POOLDEV_SVC_ERR_UNKNOWN_SLOT) code = ErrorCode::UnknownSlot;
@@ -191,7 +193,9 @@ bool PoolDeviceModule::handlePoolWrite_(const CommandRequest& req, char* reply, 
         else if (st == POOLDEV_SVC_ERR_INTERLOCK) code = ErrorCode::InterlockBlocked;
         else if (st == POOLDEV_SVC_ERR_MAX_UPTIME) code = ErrorCode::MaxUptimeReached;
         else if (st == POOLDEV_SVC_ERR_IO) code = ErrorCode::IoError;
-        writeCmdErrorSlot_(reply, replyLen, "pooldevice.write", code, slot);
+        if (code == ErrorCode::Disabled) refusal = PoolRefusal::Disabled;
+        if (code == ErrorCode::MaxUptimeReached) refusal = PoolRefusal::Limit;
+        writePoolRefusal(reply, replyLen, code, "pooldevice.write", refusal, &slot);
         return false;
     }
 

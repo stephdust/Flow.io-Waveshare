@@ -1052,12 +1052,15 @@ void PoolLogicModule::runControlLoop_(uint32_t nowMs)
 
     // Prefer centralized alarm state when available; otherwise fall back to a
     // local safety latch so standalone behavior remains conservative.
+    using R = PoolRefusal;
+    R pressureReason = R::Pressure;
     if (alarmSvc_ && alarmSvc_->isActive) {
         const bool psiLow = alarmSvc_->isActive(alarmSvc_->ctx, AlarmId::PoolPsiLow);
         const bool psiHigh = alarmSvc_->isActive(alarmSvc_->ctx, AlarmId::PoolPsiHigh);
         const bool phTankLowAlarm = alarmSvc_->isActive(alarmSvc_->ctx, AlarmId::PoolPhTankLow);
         const bool chlorineTankLowAlarm = alarmSvc_->isActive(alarmSvc_->ctx, AlarmId::PoolChlorineTankLow);
         psiError_ = psiLow || psiHigh;
+        if (psiHigh || psiLow) pressureReason = psiHigh ? R::HighPressure : R::LowPressure;
         phTankLowError_ = phTankLowAlarm;
         chlorineTankLowError_ = chlorineTankLowAlarm;
     } else {
@@ -1602,24 +1605,32 @@ void PoolLogicModule::runControlLoop_(uint32_t nowMs)
     // Temporary requests are resolved in PoolDevice, after the normal targets.
     // Combine role constraints by slot: assigning two roles never weakens safety.
     ActuatorOverridePolicy policies[POOL_DEVICE_MAX]{};
-    auto protect = [&](uint8_t slot, bool automatic, bool allowOn, bool allowOff = true) {
+    auto protect = [&](uint8_t slot, bool automatic, bool allowOn, R reason, bool allowOff = true) {
         if (slot >= POOL_DEVICE_MAX) return;
         auto& policy = policies[slot];
         policy.automatic = policy.automatic || automatic;
         policy.ready = bootControlReady_ && transitionReady;
+        if (policy.allowOn && !allowOn) policy.onRefusal = reason;
+        if (!allowOff) policy.offRefusal = R::Freeze;
         policy.allowOn = policy.allowOn && allowOn;
         policy.allowOff = policy.allowOff && allowOff;
     };
     const bool flowSafe = !psiError_;
     const bool freezeHold = winterMode_() && filtrationFsm_.on && haveAirTemp && airTemp <= freezeHoldTempC_;
-    protect(filtrationDeviceSlot_, filtrationAutomatic_(), !psiError_, !freezeHold);
-    protect(robotDeviceSlot_, filtrationAutomatic_(), flowSafe);
-    protect(swgDeviceSlot_, filtrationAutomatic_(), flowSafe && haveWaterTemp && waterTemp >= secureElectroTempC_);
-    protect(heaterDeviceSlot_, filtrationAutomatic_(), flowSafe && waterTempFresh && std::isfinite(waterTemp));
-    protect(phPumpDeviceSlot_, filtrationAutomatic_(), flowSafe && havePh && !phTankLowError_);
+    protect(filtrationDeviceSlot_, filtrationAutomatic_(), !psiError_, pressureReason, !freezeHold);
+    protect(robotDeviceSlot_, filtrationAutomatic_(), flowSafe, pressureReason);
+    protect(swgDeviceSlot_, filtrationAutomatic_(), flowSafe && haveWaterTemp && waterTemp >= secureElectroTempC_,
+        !flowSafe ? pressureReason : !haveWaterTemp ? R::Water : R::Cold);
+    protect(heaterDeviceSlot_, filtrationAutomatic_(), flowSafe && waterTempFresh && std::isfinite(waterTemp),
+        !flowSafe ? pressureReason : R::Heat);
+    protect(phPumpDeviceSlot_, filtrationAutomatic_(), flowSafe && havePh && !phTankLowError_,
+        !flowSafe ? pressureReason : !havePh ? R::Ph : R::PhTank);
     protect(orpPumpDeviceSlot_, filtrationAutomatic_(), flowSafe && !chlorineTankLowError_ &&
-        (isDisinfectionType_(DisinfectionActiveOxygen) ? haveWaterTemp : haveOrp));
-    protect(fillingDeviceSlot_, filtrationAutomatic_(), haveLevel && poolLevelOn && !fillingTimedOut_);
+        (isDisinfectionType_(DisinfectionActiveOxygen) ? haveWaterTemp : haveOrp),
+        !flowSafe ? pressureReason : chlorineTankLowError_ ? R::Tank :
+        isDisinfectionType_(DisinfectionActiveOxygen) ? R::Water : R::Orp);
+    protect(fillingDeviceSlot_, filtrationAutomatic_(), haveLevel && poolLevelOn && !fillingTimedOut_,
+        fillingTimedOut_ ? R::Timeout : !haveLevel ? R::Level : R::Full);
     if (filtrationDeviceSlot_ < POOL_DEVICE_MAX) {
         for (auto slot : {robotDeviceSlot_, swgDeviceSlot_, heaterDeviceSlot_, phPumpDeviceSlot_, orpPumpDeviceSlot_})
             if (slot < POOL_DEVICE_MAX && slot != filtrationDeviceSlot_)
