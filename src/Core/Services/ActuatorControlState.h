@@ -10,7 +10,8 @@ enum class ActuatorOverrideReason : uint8_t { None, Expired, Released, Safety, C
 enum class PoolRefusal : uint8_t {
     None, Manual, Pressure, LowPressure, HighPressure, Freeze, Water, Cold, Heat, Ph,
     PhTank, Tank, Orp, Level, Full, Timeout, Dependency, Filtration, Limit,
-    Flow, Disabled, Fault, Feedback, Clock, Pending, Startup, Driver
+    Flow, Disabled, Fault, Feedback, Clock, Pending, Startup, Driver,
+    AutoMode, WinterMode, ModeInit, ControlInit, ModeChange, PhChange, DisinfectionChange
 };
 
 // Controller policy is independent of the temporary request. Hardware interlocks

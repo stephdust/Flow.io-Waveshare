@@ -263,11 +263,14 @@ PoolDeviceSvcStatus PoolDeviceModule::svcSetTargetImpl_(uint8_t slot, const Pool
 PoolDeviceSvcStatus PoolDeviceModule::setTarget_(uint8_t slot, const PoolDeviceTarget* target, bool manual, PoolRefusal* refusal)
 {
     if (!target) return POOLDEV_SVC_ERR_INVALID_ARG;
-    if (manual && poolConfigurationSvc_ && poolConfigurationSvc_->manualControlAllowed &&
-        !poolConfigurationSvc_->manualControlAllowed(poolConfigurationSvc_->ctx, slot))
-    {
-        if (refusal) *refusal = PoolRefusal::Manual;
-        return POOLDEV_SVC_ERR_INTERLOCK;
+    if (manual && poolConfigurationSvc_) {
+        const auto& config = *poolConfigurationSvc_;
+        if (config.manualControlWithReason) {
+            if (!config.manualControlWithReason(config.ctx, slot, refusal)) return POOLDEV_SVC_ERR_INTERLOCK;
+        } else if (config.manualControlAllowed && !config.manualControlAllowed(config.ctx, slot)) {
+            if (refusal) *refusal = PoolRefusal::Manual;
+            return POOLDEV_SVC_ERR_INTERLOCK;
+        }
     }
     if (!lockState_()) {
         // A manual PAC command reaching this point already passed the HMI

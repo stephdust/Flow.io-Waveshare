@@ -72,14 +72,32 @@ bool PoolLogicModule::migrateModes_()
 
 bool PoolLogicModule::serviceManualControlAllowed_(void* ctx, uint8_t slot)
 {
+    return serviceManualControlWithReason_(ctx, slot, nullptr);
+}
+
+bool PoolLogicModule::serviceManualControlWithReason_(void* ctx, uint8_t slot, PoolRefusal* reason)
+{
     const auto& self = *static_cast<PoolLogicModule*>(ctx);
     bool managed = false;
     for (auto roleSlot : {self.filtrationDeviceSlot_, self.phPumpDeviceSlot_, self.orpPumpDeviceSlot_,
             self.robotDeviceSlot_, self.swgDeviceSlot_, self.heaterDeviceSlot_, self.fillingDeviceSlot_})
         managed = managed || slot == roleSlot;
-    return !managed || (self.modesReady_ && self.bootControlReady_ &&
-        self.appliedMode_ == self.operatingMode_ && self.appliedPhCorrection_ == self.phCorrectionType_ &&
-        self.appliedDisinfection_ == self.disinfectionType_ && self.operatingMode() == PoolOperatingMode::Manual);
+    if (!managed) return true;
+    const auto deny = [reason](PoolRefusal cause) {
+        if (reason) *reason = cause;
+        return false;
+    };
+    if (!self.modesReady_) return deny(PoolRefusal::ModeInit);
+    if (!self.bootControlReady_) return deny(PoolRefusal::ControlInit);
+    if (self.appliedMode_ != self.operatingMode_) return deny(PoolRefusal::ModeChange);
+    if (self.appliedPhCorrection_ != self.phCorrectionType_) return deny(PoolRefusal::PhChange);
+    if (self.appliedDisinfection_ != self.disinfectionType_) return deny(PoolRefusal::DisinfectionChange);
+    switch (self.operatingMode()) {
+        case PoolOperatingMode::Manual: return true;
+        case PoolOperatingMode::Automatic: return deny(PoolRefusal::AutoMode);
+        case PoolOperatingMode::Winter: return deny(PoolRefusal::WinterMode);
+        default: return deny(PoolRefusal::Manual);
+    }
 }
 
 void PoolLogicModule::reconcileModes_(uint32_t nowMs)

@@ -12,7 +12,14 @@ struct PoolCommandText {
 inline PoolCommandText poolCommandMessage(PoolRefusal reason)
 {
     switch (reason) {
-        case PoolRefusal::Manual: return {"Commande directe indisponible. Le mode Manu doit être actif et le changement de mode terminé.", "Verifier mode Manu"};
+        case PoolRefusal::Manual: return {"Le pilotage manuel est indisponible.", "Manu indisponible"};
+        case PoolRefusal::AutoMode: return {"Mode Auto actif. Cet interrupteur fonctionne uniquement en mode Manu.", "Mode Auto actif"};
+        case PoolRefusal::WinterMode: return {"Mode Hiver actif. Cet interrupteur fonctionne uniquement en mode Manu.", "Mode Hiver actif"};
+        case PoolRefusal::ModeInit: return {"Le contrôleur initialise le mode de fonctionnement.", "Mode en preparation"};
+        case PoolRefusal::ControlInit: return {"Le contrôleur initialise les équipements.", "Demarrage en cours"};
+        case PoolRefusal::ModeChange: return {"Le changement de mode est encore en cours.", "Changement de mode"};
+        case PoolRefusal::PhChange: return {"Le réglage de la correction pH est en cours d’application.", "Reglage pH en cours"};
+        case PoolRefusal::DisinfectionChange: return {"Le changement de désinfection est en cours d’application.", "Reglage desinfect."};
         case PoolRefusal::Pressure: return {"Sécurité pression active. Vérifiez les alarmes de filtration.", "Alarme pression"};
         case PoolRefusal::LowPressure: return {"Alarme de pression basse active. Vérifiez la circulation et la pression de filtration.", "Pression trop basse"};
         case PoolRefusal::HighPressure: return {"Alarme de pression haute active. Vérifiez la pression de filtration.", "Pression trop haute"};

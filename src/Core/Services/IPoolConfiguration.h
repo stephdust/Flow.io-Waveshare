@@ -97,6 +97,8 @@ struct PoolDeviceAssignments {
     uint8_t heater = UINT8_MAX;
 };
 
+enum class PoolRefusal : uint8_t;
+
 struct PoolConfigurationService {
     bool (*getCharacteristics)(void* ctx, PoolCharacteristics* outCharacteristics);
     bool (*getOperatingConfiguration)(void* ctx,
@@ -109,4 +111,6 @@ struct PoolConfigurationService {
     bool (*setDeviceSetpoint)(void* ctx, uint8_t slot, float value) = nullptr;
     bool (*manualControlAllowed)(void* ctx, uint8_t slot) = nullptr;
     bool (*getWaterTempPublicationPolicy)(void* ctx, PoolWaterTemperaturePublicationPolicy* out) = nullptr;
+    // Same authorization with an optional explanation for command feedback.
+    bool (*manualControlWithReason)(void* ctx, uint8_t slot, PoolRefusal* reason) = nullptr;
 };

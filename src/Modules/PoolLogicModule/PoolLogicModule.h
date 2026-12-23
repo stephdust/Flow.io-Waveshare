@@ -186,6 +186,7 @@ private:
     void reconcileModes_(uint32_t nowMs);
     static bool validateModes_(void* ctx, const ConfigCandidate& candidate);
     static bool serviceManualControlAllowed_(void* ctx, uint8_t slot);
+    static bool serviceManualControlWithReason_(void* ctx, uint8_t slot, PoolRefusal* reason);
     static bool serviceWaterTempPublicationPolicy_(void* ctx, PoolWaterTemperaturePublicationPolicy* out);
     bool indoorPool_ = false;
     bool automaticCoverPresent_ = false;
@@ -511,7 +512,8 @@ private:
         &PoolLogicModule::serviceGetDeviceSetpoint_,
         &PoolLogicModule::serviceSetDeviceSetpoint_,
         &PoolLogicModule::serviceManualControlAllowed_,
-        &PoolLogicModule::serviceWaterTempPublicationPolicy_
+        &PoolLogicModule::serviceWaterTempPublicationPolicy_,
+        &PoolLogicModule::serviceManualControlWithReason_
     };
     MqttConfigRouteProducer* cfgMqttPub_ = nullptr;
 
