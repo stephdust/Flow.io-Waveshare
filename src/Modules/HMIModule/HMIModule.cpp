@@ -2782,14 +2782,16 @@ void HMIModule::reportCommandError_(const char* operation, const char* reply)
     const bool haveWhere = extractJsonStringField_(reply, "where", where, sizeof(where));
 
     char message[sizeof(homeErrorMessage_)]{};
-    if (haveCode && haveWhere) {
-        snprintf(message, sizeof(message), "%s (%s)", code, where);
-    } else if (haveCode) {
-        snprintf(message, sizeof(message), "%s", code);
-    } else if (operation && operation[0] != '\0') {
-        snprintf(message, sizeof(message), "%s failed", operation);
-    } else {
-        snprintf(message, sizeof(message), "Command failed");
+    if (!extractJsonStringField_(reply, "compact", message, sizeof(message))) {
+        if (haveCode && haveWhere) {
+            snprintf(message, sizeof(message), "%s (%s)", code, where);
+        } else if (haveCode) {
+            snprintf(message, sizeof(message), "%s", code);
+        } else if (operation && operation[0] != '\0') {
+            snprintf(message, sizeof(message), "%s failed", operation);
+        } else {
+            snprintf(message, sizeof(message), "Command failed");
+        }
     }
 
     setHomeErrorMessage_(message, true);
@@ -2919,7 +2921,7 @@ bool HMIModule::executeForceRequest_(uint8_t packed)
     const uint8_t slot = resolveForceDevice_(role);
     if (slot >= POOL_DEVICE_MAX || slot != forceSelectedSlot_ || !cmdSvc_ || !cmdSvc_->execute) return false;
     char args[64]{};
-    char reply[192]{};
+    char reply[256]{};
     const auto* pool = services_ ? services_->get<PoolDeviceService>(ServiceId::PoolDevice) : nullptr;
     PoolDeviceSvcMeta meta{};
     if (!pool || !pool->meta || pool->meta(pool->ctx, slot, &meta) != POOLDEV_SVC_OK) return false;
@@ -2940,9 +2942,11 @@ bool HMIModule::executeForceRequest_(uint8_t packed)
     const bool ok = cmdSvc_->execute(cmdSvc_->ctx, command, args, nullptr, systemActor(), reply, sizeof(reply));
     if (!ok) {
         char code[40]{};
-        if (extractJsonStringField_(reply, "code", code, sizeof(code)))
-            snprintf(forceReply_, sizeof(forceReply_), "Refus : %.22s", code);
-        else snprintf(forceReply_, sizeof(forceReply_), "Forcage refuse");
+        if (!extractJsonStringField_(reply, "compact", forceReply_, sizeof(forceReply_))) {
+            if (extractJsonStringField_(reply, "code", code, sizeof(code)))
+                snprintf(forceReply_, sizeof(forceReply_), "Refus : %.22s", code);
+            else snprintf(forceReply_, sizeof(forceReply_), "Forcage refuse");
+        }
         forceReplyAtMs_ = millis();
     } else forceReply_[0] = 0;
     LOGI("HMI override slot=%u duration=%lu ok=%u", unsigned(slot), (unsigned long)duration, unsigned(ok));
@@ -3250,7 +3254,7 @@ bool HMIModule::executeCommandBool_(const char* cmdName, bool value)
     }
 
     char args[32]{};
-    char reply[192]{};
+    char reply[256]{};
     snprintf(args, sizeof(args), "{\"value\":%s}", value ? "true" : "false");
 
     const bool ok = cmdSvc_->execute(cmdSvc_->ctx, cmdName, args, nullptr, systemActor(), reply, sizeof(reply));
@@ -3277,7 +3281,7 @@ bool HMIModule::executePoolDeviceWrite_(uint8_t slot, bool value)
     }
 
     char args[40]{};
-    char reply[192]{};
+    char reply[256]{};
     snprintf(args, sizeof(args), "{\"slot\":%u,\"value\":%s}", (unsigned)slot, value ? "true" : "false");
 
     const bool ok = cmdSvc_->execute(cmdSvc_->ctx, "pooldevice.write", args, nullptr, systemActor(), reply, sizeof(reply));
